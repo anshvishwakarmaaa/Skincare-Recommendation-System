@@ -15,6 +15,7 @@ import requests
 from logging.handlers import RotatingFileHandler
 from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
+from flask_login import login_required, current_user
 import base64
 from io import BytesIO
 from PIL import Image
@@ -26,11 +27,11 @@ PORT = int(os.environ.get('PORT', 5000))
 # Settings from config
 from config import CONDITIONS, MODEL_PATH, THRESHOLDS_PATH, UPLOADS_DIR, LOGS_DIR, API_BASE_URL, MAX_FILE_SIZE, ALLOWED_EXTENSIONS
 
-# Setup logging
+# Setup logging (with UTF-8 encoding for Windows)
 os.makedirs(LOGS_DIR, exist_ok=True)
 logger = logging.getLogger("app_logger")
 logger.setLevel(logging.INFO)
-handler = RotatingFileHandler(os.path.join(LOGS_DIR, "app.log"), maxBytes=5000000, backupCount=5)
+handler = RotatingFileHandler(os.path.join(LOGS_DIR, "app.log"), maxBytes=5000000, backupCount=5, encoding='utf-8')
 formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 handler.setFormatter(formatter)
 logger.addHandler(handler)
@@ -52,15 +53,74 @@ except ImportError as e:
     raise
 
 app = Flask(__name__, static_folder='frontend')
-CORS(app, origins="*")
+
+# ── Security & Database configuration ────────────────────────────────────────
+import secrets as _secrets
+
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', _secrets.token_hex(32))
+
+_raw_db_url = os.environ.get('DATABASE_URL', 'sqlite:///skincare.db')
+app.config['SQLALCHEMY_DATABASE_URI'] = _raw_db_url.replace('postgres://', 'postgresql://', 1)
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['SESSION_COOKIE_SECURE'] = os.environ.get('DEBUG', 'true').lower() != 'true'
+app.config['REMEMBER_COOKIE_HTTPONLY'] = True
+app.config['REMEMBER_COOKIE_SAMESITE'] = 'Lax'
+app.config['REMEMBER_COOKIE_SECURE'] = os.environ.get('DEBUG', 'true').lower() != 'true'
+
+# ── CORS (locked to own origin in production) ─────────────────────────────
+_allowed_origin = os.environ.get('ALLOWED_ORIGIN', 'http://localhost:5000')
+CORS(app, origins=[_allowed_origin, 'http://localhost:5000', 'http://127.0.0.1:5000'],
+     supports_credentials=True)
 
 app.config['UPLOAD_FOLDER'] = UPLOADS_DIR
 app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE
 
-# Serve frontend
+# ── Initialize Flask extensions ───────────────────────────────────────────
+from extensions import db, migrate, login_manager, limiter, csrf
+from auth import auth_bp
+
+db.init_app(app)
+migrate.init_app(app, db)
+login_manager.init_app(app)
+limiter.init_app(app)
+csrf.init_app(app)
+
+# user_loader for Flask-Login
+from models import User, Analysis
+
+@login_manager.user_loader
+def load_user(user_id):
+    return db.session.get(User, user_id)
+
+# Exempt auth blueprint from CSRF (it uses credentials, not state-mutation tokens)
+csrf.exempt(auth_bp)
+
+# Register auth blueprint
+app.register_blueprint(auth_bp)
+
+create_tables_registered = False
+@app.before_request
+def _create_tables_once():
+    global create_tables_registered
+    if not create_tables_registered:
+        db.create_all()
+        create_tables_registered = True
+
+# Serve frontend pages
 @app.route('/')
 def serve_frontend():
     return send_from_directory('frontend', 'index.html')
+
+@app.route('/signin')
+def serve_signin():
+    return send_from_directory('frontend', 'signin.html')
+
+@app.route('/signup')
+def serve_signup():
+    return send_from_directory('frontend', 'signup.html')
 
 @app.route('/frontend/<path:path>')
 def serve_static(path):
@@ -328,6 +388,7 @@ def health_check():
     })
 
 @app.route('/api/analyze', methods=['POST'])
+@login_required
 def analyze_skin():
     if analyzer is None:
         return jsonify({'error': 'Analyzer not initialized'}), 500
@@ -362,6 +423,21 @@ def analyze_skin():
                 'success': True,
                 'timestamp': str(np.datetime64('now'))
             }
+
+            # Save analysis row for the logged-in user (non-blocking best-effort)
+            try:
+                record = Analysis(
+                    user_id=current_user.id,
+                    skin_type=report.get('skin_type'),
+                    health_score=report.get('overall_score'),
+                )
+                record.conditions = analysis_results
+                db.session.add(record)
+                db.session.commit()
+            except Exception as _db_err:
+                logger.warning(f"⚠️ Could not save analysis to DB: {_db_err}")
+                db.session.rollback()
+
             return jsonify(response)
         else:
             return jsonify({'error': 'Invalid file type.'}), 400
@@ -370,6 +446,7 @@ def analyze_skin():
         return jsonify({'error': 'Internal server error', 'details': str(e)}), 500
 
 @app.route('/api/analyze/base64', methods=['POST'])
+@login_required
 def analyze_skin_base64():
     if analyzer is None:
         return jsonify({'error': 'Analyzer not initialized'}), 500
@@ -402,6 +479,7 @@ def analyze_skin_base64():
         return jsonify({'error': 'Invalid image data', 'details': str(e)}), 400
 
 @app.route('/api/analyze/url', methods=['POST'])
+@login_required
 def analyze_skin_url():
     if analyzer is None:
         return jsonify({'error': 'Analyzer not initialized'}), 500
@@ -446,6 +524,7 @@ def get_conditions():
     })
 
 @app.route('/api/chat', methods=['POST'])
+@login_required
 def chat_with_ai():
     try:
         data = request.get_json()
@@ -506,6 +585,188 @@ Rules:
             'response': f'Connection error: {str(e)}',
             'success': False
         }), 500
+
+@app.route('/dashboard')
+def serve_dashboard():
+    return send_from_directory('frontend', 'dashboard.html')
+
+@app.route('/api/history', methods=['GET'])
+@login_required
+def get_history():
+    """Return the last 20 analyses for the current user, newest first."""
+    analyses = (Analysis.query
+                .filter_by(user_id=current_user.id)
+                .order_by(Analysis.created_at.desc())
+                .limit(20)
+                .all())
+    return jsonify({
+        'success': True,
+        'history': [a.to_dict() for a in analyses]
+    })
+
+@app.route('/api/analyze/regions', methods=['POST'])
+@login_required
+def analyze_regions():
+    """
+    Face-zone analysis using MediaPipe FaceMesh.
+    Divides the face into 5 zones (forehead, nose, left_cheek, right_cheek, chin)
+    and runs the skin analyzer on each crop.
+    """
+    if analyzer is None:
+        return jsonify({'error': 'Analyzer not initialized'}), 500
+
+    try:
+        if 'image' not in request.files:
+            return jsonify({'error': 'No image file provided'}), 400
+
+        file = request.files['image']
+        if file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+
+        file.seek(0, os.SEEK_END)
+        file_length = file.tell()
+        file.seek(0)
+        if file_length > MAX_FILE_SIZE:
+            return jsonify({'error': 'File exceeds 16MB limit.'}), 400
+
+        if not allowed_file(file.filename):
+            return jsonify({'error': 'Invalid file type.'}), 400
+
+        image_pil = Image.open(file).convert('RGB')
+        is_valid, err_msg = validate_image_size(image_pil)
+        if not is_valid:
+            return jsonify({'error': err_msg}), 400
+
+        W, H = image_pil.size
+        image_np = np.array(image_pil)
+
+        # ── MediaPipe FaceMesh ───────────────────────────────────────────────
+        try:
+            import mediapipe as mp
+            mp_face_mesh = mp.solutions.face_mesh
+            with mp_face_mesh.FaceMesh(
+                static_image_mode=True,
+                max_num_faces=1,
+                refine_landmarks=False,
+                min_detection_confidence=0.5
+            ) as face_mesh:
+                results_mp = face_mesh.process(image_np)
+        except ImportError:
+            return jsonify({'error': 'mediapipe not installed. Run: pip install mediapipe==0.10.9'}), 500
+
+        if not results_mp.multi_face_landmarks:
+            return jsonify({'error': 'No face detected in the image. Please use a clear frontal face photo.'}), 422
+
+        lms = results_mp.multi_face_landmarks[0].landmark
+
+        def lm_xy(idx):
+            return int(lms[idx].x * W), int(lms[idx].y * H)
+
+        # Key MediaPipe landmark indices (478-point mesh)
+        # Forehead: between eyebrows (top: 10) and hairline proxy (151)
+        # Nose bridge: 6, tip: 4, base: 94
+        # Left cheek (from camera, subject's right): 116, 123, 147, 213
+        # Right cheek: 345, 352, 376, 433
+        # Chin: 152, 175, 199
+        # Face bounding box
+        all_x = [int(lm.x * W) for lm in lms]
+        all_y = [int(lm.y * H) for lm in lms]
+        face_x1, face_x2 = max(min(all_x) - 10, 0), min(max(all_x) + 10, W)
+        face_y1, face_y2 = max(min(all_y) - 10, 0), min(max(all_y) + 10, H)
+        face_h = face_y2 - face_y1
+        face_w = face_x2 - face_x1
+        face_cx = (face_x1 + face_x2) // 2
+
+        # Zone bounding boxes derived from face proportions
+        zones = {
+            'forehead': (
+                face_x1,
+                face_y1,
+                face_x2,
+                face_y1 + int(face_h * 0.28)
+            ),
+            'nose': (
+                face_cx - int(face_w * 0.18),
+                face_y1 + int(face_h * 0.28),
+                face_cx + int(face_w * 0.18),
+                face_y1 + int(face_h * 0.65)
+            ),
+            'left_cheek': (
+                face_x1,
+                face_y1 + int(face_h * 0.35),
+                face_cx - int(face_w * 0.05),
+                face_y1 + int(face_h * 0.72)
+            ),
+            'right_cheek': (
+                face_cx + int(face_w * 0.05),
+                face_y1 + int(face_h * 0.35),
+                face_x2,
+                face_y1 + int(face_h * 0.72)
+            ),
+            'chin': (
+                face_cx - int(face_w * 0.28),
+                face_y1 + int(face_h * 0.72),
+                face_cx + int(face_w * 0.28),
+                face_y2
+            ),
+        }
+
+        zone_results = {}
+        for zone_name, (x1, y1, x2, y2) in zones.items():
+            # Clamp to image bounds
+            x1, y1 = max(x1, 0), max(y1, 0)
+            x2, y2 = min(x2, W), min(y2, H)
+            if x2 - x1 < 30 or y2 - y1 < 30:
+                # Zone too small — skip analysis, return zeros
+                zone_results[zone_name] = {
+                    'conditions': {c: 0.0 for c in CONDITIONS},
+                    'bbox': [x1, y1, x2, y2],
+                    'skipped': True
+                }
+                continue
+
+            crop = image_pil.crop((x1, y1, x2, y2))
+            conditions = analyzer.analyze_skin(crop)
+
+            # Compute a mini health score for this zone
+            weights = {
+                'acne': 0.2, 'blackheads': 0.1, 'dark spots': 0.15,
+                'dryness': 0.1, 'oily': 0.1, 'pores': 0.1, 'wrinkles': 0.15
+            }
+            weighted_neg = sum(conditions.get(k, 0) * w for k, w in weights.items())
+            zone_score = int(min(max(100 * (1 - weighted_neg) + conditions.get('normal', 0) * 10, 0), 100))
+
+            # Top concern for this zone
+            concerns = sorted(
+                [(k, v) for k, v in conditions.items() if k != 'normal' and v > 0.4],
+                key=lambda x: x[1], reverse=True
+            )
+            top_concern = concerns[0][0] if concerns else 'normal'
+
+            zone_results[zone_name] = {
+                'conditions': conditions,
+                'health_score': zone_score,
+                'top_concern': top_concern,
+                'bbox': [x1, y1, x2, y2],
+                'skipped': False
+            }
+
+        # Face bounding box (for frontend overlay scaling)
+        face_bbox = [face_x1, face_y1, face_x2, face_y2]
+        image_size = [W, H]
+
+        return jsonify({
+            'success': True,
+            'zones': zone_results,
+            'face_bbox': face_bbox,
+            'image_size': image_size
+        })
+
+    except Exception as e:
+        logger.error(f"❌ Region analysis error: {e}")
+        import traceback; traceback.print_exc()
+        return jsonify({'error': 'Region analysis failed', 'details': str(e)}), 500
+
 
 if __name__ == '__main__':
     logger.info("=" * 60)
