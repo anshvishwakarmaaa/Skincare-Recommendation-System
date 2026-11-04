@@ -16,3 +16,13 @@ Pillow==10.1.0
 matplotlib==3.8.0
 seaborn==0.13.0
 tqdm==4.66.1
+# ── Auth & Security (added for authentication system) ───────────────────────
+flask-sqlalchemy==3.1.1
+flask-migrate==4.0.5
+flask-login==0.6.3
+flask-limiter==3.5.0
+flask-talisman==1.1.0
+flask-wtf==1.2.1
+psycopg2-binary==2.9.9
+email-validator==2.1.1
+mediapipe==0.10.9
