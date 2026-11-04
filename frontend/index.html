@@ -400,12 +400,64 @@
 
     @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-8px)} }
 
+    /* FACE MAP */
+    #face-map-section { display: none }
+    .face-map-layout {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start;
+    }
+    .face-svg-wrap {
+      position: relative; border-radius: var(--radius-lg);
+      background: var(--bg-input); padding: 1rem;
+      border: 1px solid var(--border-color);
+    }
+    .face-svg-wrap svg { width: 100%; height: auto; display: block }
+    .zone-overlay {
+      cursor: pointer; fill: rgba(92,107,192,0.12);
+      stroke: rgba(92,107,192,0.5); stroke-width: 1.5;
+      transition: fill 0.2s, stroke 0.2s;
+      rx: 6px;  /* SVG rx for rounded rects */
+    }
+    .zone-overlay:hover, .zone-overlay.active {
+      fill: rgba(92,107,192,0.3); stroke: var(--accent-primary); stroke-width: 2.5;
+    }
+    .zone-overlay.zone-ok    { fill: rgba(67,233,123,0.10); stroke: rgba(67,233,123,0.45) }
+    .zone-overlay.zone-warn  { fill: rgba(255,167,38,0.12); stroke: rgba(255,167,38,0.5) }
+    .zone-overlay.zone-bad   { fill: rgba(239,83,80,0.12);  stroke: rgba(239,83,80,0.5)  }
+    .zone-overlay.zone-ok:hover,  .zone-overlay.zone-ok.active  { fill: rgba(67,233,123,0.22);  stroke: var(--success) }
+    .zone-overlay.zone-warn:hover,.zone-overlay.zone-warn.active { fill: rgba(255,167,38,0.24);  stroke: var(--warning) }
+    .zone-overlay.zone-bad:hover, .zone-overlay.zone-bad.active  { fill: rgba(239,83,80,0.24);   stroke: var(--danger)  }
+    .zone-label { font-size: 11px; font-weight: 700; pointer-events: none; fill: var(--text-secondary); text-anchor: middle; dominant-baseline: middle }
+
+    .zone-detail-panel { min-height: 200px }
+    .zone-selector-pills { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.2rem }
+    .zone-pill {
+      padding: 5px 14px; border-radius: 999px; border: 1px solid var(--border-color);
+      background: var(--bg-input); color: var(--text-secondary); cursor: pointer;
+      font-size: 0.8rem; font-weight: 600; transition: 0.2s;
+    }
+    .zone-pill.active { border-color: var(--accent-primary); color: var(--accent-primary); background: rgba(92,107,192,0.1) }
+    .zone-cond-row { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.7rem }
+    .zone-cond-name { width: 90px; font-size: 0.82rem; color: var(--text-secondary); flex-shrink: 0; text-transform: capitalize }
+    .zone-cond-bar { flex: 1; height: 6px; border-radius: 999px; background: var(--border-color); overflow: hidden }
+    .zone-cond-fill { height: 100%; border-radius: 999px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1) }
+    .zone-cond-pct { font-size: 0.8rem; color: var(--text-muted); width: 36px; text-align: right; flex-shrink: 0 }
+    .zone-score-badge {
+      display: inline-block; padding: 6px 18px; border-radius: 999px;
+      font-weight: 800; font-size: 1.1rem; margin-bottom: 1rem;
+    }
+    .fm-btn {
+      display: block; width: 100%; max-width: 400px; margin: 1.5rem auto 0;
+      padding: 1rem; font-size: 1rem;
+    }
+    .fm-loading { text-align: center; padding: 2rem; color: var(--text-secondary); display: none }
+
     @media(max-width:900px) {
       .conditions-grid { grid-template-columns: repeat(2,1fr) }
       .features-grid { grid-template-columns: repeat(2,1fr) }
       .metrics-row { grid-template-columns: 1fr }
       .compare-grid { grid-template-columns: 1fr }
       .ing-cols { grid-template-columns: 1fr }
+      .face-map-layout { grid-template-columns: 1fr }
     }
     @media(max-width:768px) {
       .chat-input { font-size: 16px }
@@ -441,8 +493,36 @@
       <a href="#analyze">Analyze</a>
       <a href="#features">Features</a>
       <a href="#compare">Compare</a>
+      <a href="/dashboard">📊 History</a>
       <div class="status-badge" id="statusBadge"><span class="status-dot status-offline" id="statusDot"></span><span
           id="statusText">Checking...</span></div>
+      <!-- User menu (hidden until auth check completes) -->
+      <div id="userMenu" style="display:none;position:relative">
+        <button id="userMenuBtn" onclick="toggleUserDropdown()"
+          style="background:var(--accent-gradient);border:none;border-radius:999px;
+          width:34px;height:34px;cursor:pointer;font-weight:700;font-size:0.9rem;
+          color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;"
+          aria-haspopup="true" aria-expanded="false" aria-label="User menu">
+          <span id="userInitial">?</span>
+        </button>
+        <div id="userDropdown"
+          style="display:none;position:absolute;top:calc(100% + 10px);right:0;
+          background:var(--bg-card);border:1px solid var(--border-color);
+          border-radius:var(--radius-md);padding:0.75rem;min-width:180px;
+          box-shadow:var(--shadow-lg);z-index:200;">
+          <div id="userDisplayName"
+            style="font-weight:700;font-size:0.9rem;margin-bottom:0.3rem;color:var(--text-primary);"></div>
+          <div id="userDisplayEmail"
+            style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.75rem;word-break:break-all;"></div>
+          <hr style="border:none;border-top:1px solid var(--border-color);margin-bottom:0.75rem;">
+          <button onclick="logoutUser()"
+            style="width:100%;padding:8px 12px;border-radius:var(--radius-sm);border:none;
+            background:rgba(239,83,80,0.1);color:var(--danger);cursor:pointer;
+            font-weight:600;font-size:0.85rem;text-align:left;transition:background 0.2s;">
+            🚪 Sign Out
+          </button>
+        </div>
+      </div>
     </div>
     <div class="hamburger" id="hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')">
       <span></span><span></span><span></span></div>
@@ -573,6 +653,71 @@
     </div>
   </section>
 
+  <!-- FACE MAP SECTION -->
+  <section id="face-map-section">
+    <h2 class="section-title"><span class="hero-grad">🗺️ Face Zone Analysis</span></h2>
+    <div class="card" style="padding:2rem;margin-bottom:2rem">
+      <p style="color:var(--text-secondary);text-align:center;margin-bottom:1.5rem">
+        Individual analysis for each facial zone — click a zone to see its detailed condition breakdown.
+      </p>
+
+      <div class="fm-loading" id="fmLoading">
+        <div class="spinner" style="margin:0 auto 1rem"></div>
+        <p>Detecting face zones and analyzing each region…</p>
+      </div>
+
+      <div id="fmResults" style="display:none">
+        <div class="face-map-layout">
+          <!-- SVG face diagram -->
+          <div class="face-svg-wrap">
+            <svg id="faceSvg" viewBox="0 0 300 380" xmlns="http://www.w3.org/2000/svg">
+              <!-- Static face silhouette -->
+              <ellipse cx="150" cy="190" rx="120" ry="155"
+                fill="rgba(255,255,255,0.03)" stroke="var(--border-color)" stroke-width="1"/>
+              <!-- Zone rectangles (proportional to the 300×380 viewport) -->
+              <rect id="zone-forehead"    class="zone-overlay" data-zone="forehead"    x="50"  y="30"  width="200" height="80"  rx="8"/>
+              <rect id="zone-left_cheek"  class="zone-overlay" data-zone="left_cheek"  x="30"  y="140" width="90"  height="110" rx="8"/>
+              <rect id="zone-nose"        class="zone-overlay" data-zone="nose"         x="120" y="110" width="60"  height="120" rx="8"/>
+              <rect id="zone-right_cheek" class="zone-overlay" data-zone="right_cheek" x="180" y="140" width="90"  height="110" rx="8"/>
+              <rect id="zone-chin"        class="zone-overlay" data-zone="chin"         x="90"  y="270" width="120" height="75"  rx="8"/>
+              <!-- Labels -->
+              <text class="zone-label" x="150" y="72">FOREHEAD</text>
+              <text class="zone-label" x="75"  y="195">L CHEEK</text>
+              <text class="zone-label" x="150" y="170">NOSE</text>
+              <text class="zone-label" x="225" y="195">R CHEEK</text>
+              <text class="zone-label" x="150" y="308">CHIN</text>
+            </svg>
+          </div>
+
+          <!-- Zone detail panel -->
+          <div>
+            <div class="zone-selector-pills" id="zonePills">
+              <button class="zone-pill active" data-zone="forehead"    onclick="selectZone('forehead')">🧠 Forehead</button>
+              <button class="zone-pill"        data-zone="nose"         onclick="selectZone('nose')">👃 Nose</button>
+              <button class="zone-pill"        data-zone="left_cheek"  onclick="selectZone('left_cheek')">◀ L. Cheek</button>
+              <button class="zone-pill"        data-zone="right_cheek" onclick="selectZone('right_cheek')">R. Cheek ▶</button>
+              <button class="zone-pill"        data-zone="chin"         onclick="selectZone('chin')">🫁 Chin</button>
+            </div>
+
+            <div id="zoneDetail">
+              <p style="color:var(--text-muted);font-size:0.9rem">Select a zone to view its analysis</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CTA button (visible before analysis) -->
+      <div id="fmCta">
+        <p style="color:var(--text-muted);text-align:center;font-size:0.85rem;margin-bottom:0.5rem">
+          Uses the same image as your main analysis
+        </p>
+        <button class="btn-primary fm-btn" id="fmBtn" onclick="runFaceMapAnalysis()" disabled>
+          🗺️ Analyze by Face Zone
+        </button>
+      </div>
+    </div>
+  </section>
+
   <section id="compare">
     <h2 class="section-title"><span class="hero-grad">Before & After</span></h2>
     <div class="card" style="padding:2rem">
@@ -643,6 +788,58 @@
     const COND_ICONS = { 'acne': '🔴', 'blackheads': '⬛', 'dark spots': '🟤', 'dryness': '💧', 'normal': '✅', 'oily': '💦', 'pores': '🔵', 'wrinkles': '〰️' };
     let selectedFile = null, capturedBlob = null, radarChart = null, beforeFile = null, afterFile = null;
     let currentResults = null; // store for chat context
+    let currentUser = null;
+
+    // CSRF token (required by Flask-WTF on POST /api/analyze and /api/chat)
+    async function getCsrfToken() {
+      const r = await fetch(`${API}/api/auth/csrf`, { credentials: 'include' });
+      const d = await r.json();
+      return d.csrf_token;
+    }
+
+    // ── Auth guard: check /api/auth/me on page load ──────────────────────
+    (async function checkAuth() {
+      try {
+        const resp = await fetch(`${API}/api/auth/me`, { credentials: 'include' });
+        if (resp.status === 401 || !resp.ok) {
+          window.location.href = '/signin?next=' + encodeURIComponent(location.pathname);
+          return;
+        }
+        const data = await resp.json();
+        currentUser = data.user;
+        // Populate user navbar menu
+        const menu = document.getElementById('userMenu');
+        menu.style.display = 'flex';
+        menu.style.alignItems = 'center';
+        document.getElementById('userInitial').textContent = (currentUser.name || '?')[0].toUpperCase();
+        document.getElementById('userDisplayName').textContent = currentUser.name;
+        document.getElementById('userDisplayEmail').textContent = currentUser.email;
+      } catch (e) {
+        window.location.href = '/signin';
+      }
+    })();
+
+    function toggleUserDropdown() {
+      const dd = document.getElementById('userDropdown');
+      const btn = document.getElementById('userMenuBtn');
+      const isOpen = dd.style.display === 'block';
+      dd.style.display = isOpen ? 'none' : 'block';
+      btn.setAttribute('aria-expanded', String(!isOpen));
+    }
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+      if (!document.getElementById('userMenu').contains(e.target)) {
+        document.getElementById('userDropdown').style.display = 'none';
+        document.getElementById('userMenuBtn').setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    async function logoutUser() {
+      try {
+        await fetch(`${API}/api/auth/logout`, { method: 'POST', credentials: 'include' });
+      } catch(e) {}
+      window.location.href = '/signin';
+    }
 
     // Health check
     fetch(`${API}/api/health`).then(r => r.json()).then(d => {
@@ -706,13 +903,24 @@
       if (selectedFile) fd.append('image', selectedFile); else if (capturedBlob) fd.append('image', capturedBlob, 'capture.jpg'); else return;
       showLoading();
       try {
-        const resp = await fetch(`${API}/api/analyze`, { method: 'POST', body: fd });
+        const resp = await fetch(`${API}/api/analyze`, { method: 'POST', body: fd, credentials: 'include', headers: { 'X-CSRFToken': await getCsrfToken() } });
         const data = await resp.json(); hideLoading();
+        if (resp.status === 401) {
+          showToast('Session expired. Redirecting to sign in…', 'warning');
+          setTimeout(() => { window.location.href = '/signin?session_expired=1'; }, 1500);
+          return;
+        }
         if (!resp.ok) { showToast(data.error || 'Analysis failed', 'error'); return }
         showToast('Analysis complete!', 'success');
         currentResults = data;
         renderResults(data); initChat(data); saveToHistory(data);
         document.getElementById('results-section').style.display = 'block';
+        // Enable face-map section
+        document.getElementById('face-map-section').style.display = 'block';
+        document.getElementById('fmBtn').disabled = false;
+        document.getElementById('fmCta').style.display = 'block';
+        document.getElementById('fmResults').style.display = 'none';
+        document.getElementById('fmLoading').style.display = 'none';
         setTimeout(() => document.getElementById('results-section').scrollIntoView({ behavior: 'smooth' }), 200);
       } catch (e) { hideLoading(); showToast('Cannot reach backend. Is the server running?', 'error') }
     }
@@ -821,8 +1029,10 @@
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Accept': 'application/json'
+                    'Accept': 'application/json',
+                    'X-CSRFToken': await getCsrfToken()
                 },
+                credentials: 'include',
                 body: JSON.stringify({
                     message: message,
                     skin_context: skinContext
@@ -934,7 +1144,8 @@
       showLoading();
       try {
         const fd1 = new FormData(); fd1.append('image', beforeFile); const fd2 = new FormData(); fd2.append('image', afterFile);
-        const [r1, r2] = await Promise.all([fetch(`${API}/api/analyze`, { method: 'POST', body: fd1 }).then(r => r.json()), fetch(`${API}/api/analyze`, { method: 'POST', body: fd2 }).then(r => r.json())]);
+        const csrfToken = await getCsrfToken();
+        const [r1, r2] = await Promise.all([fetch(`${API}/api/analyze`, { method: 'POST', body: fd1, credentials: 'include', headers: { 'X-CSRFToken': csrfToken } }).then(r => r.json()), fetch(`${API}/api/analyze`, { method: 'POST', body: fd2, credentials: 'include', headers: { 'X-CSRFToken': csrfToken } }).then(r => r.json())]);
         hideLoading();
         if (!r1.analysis || !r2.analysis) { showToast('Comparison analysis failed', 'error'); return }
         const wrap = document.getElementById('compareResults'); wrap.style.display = 'block';
@@ -950,6 +1161,110 @@
       z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('dragover') });
       z.addEventListener('dragleave', e => { e.preventDefault(); z.classList.remove('dragover') });
       z.addEventListener('drop', e => { e.preventDefault(); z.classList.remove('dragover'); if (e.dataTransfer.files[0]) { if (which === 'before') { beforeFile = e.dataTransfer.files[0]; showComparePreview('before', beforeFile) } else { afterFile = e.dataTransfer.files[0]; showComparePreview('after', afterFile) } checkCompareReady() } });
+    });
+
+    // ===== FACE MAP / REGION ANALYSIS =====
+    let faceMapData = null;
+    const ZONE_LABELS = { forehead: '🧠 Forehead', nose: '👃 Nose', left_cheek: '◀ L. Cheek', right_cheek: 'R. Cheek ▶', chin: '🫁 Chin' };
+
+    function scoreClass(s) { return s >= 70 ? 'sev-low' : s >= 50 ? 'sev-med' : 'sev-high' }
+    function scoreBg(s) { return s >= 70 ? 'rgba(67,233,123,0.12)' : s >= 50 ? 'rgba(255,167,38,0.12)' : 'rgba(239,83,80,0.12)' }
+    function scoreColor(s) { return s >= 70 ? 'var(--success)' : s >= 50 ? 'var(--warning)' : 'var(--danger)' }
+    function condColor(v) { return v > 0.7 ? 'var(--danger)' : v > 0.4 ? 'var(--warning)' : 'var(--success)' }
+    function zoneClass(s) { return s >= 70 ? 'zone-ok' : s >= 50 ? 'zone-warn' : 'zone-bad' }
+
+    async function runFaceMapAnalysis() {
+      const file = selectedFile || (capturedBlob ? new File([capturedBlob], 'capture.jpg', { type: 'image/jpeg' }) : null);
+      if (!file) { showToast('Upload or capture an image first.', 'warning'); return }
+
+      document.getElementById('fmCta').style.display = 'none';
+      document.getElementById('fmResults').style.display = 'none';
+      document.getElementById('fmLoading').style.display = 'block';
+
+      try {
+        const fd = new FormData();
+        fd.append('image', file);
+        const csrf = await getCsrfToken();
+        const resp = await fetch(`${API}/api/analyze/regions`, {
+          method: 'POST', body: fd, credentials: 'include',
+          headers: { 'X-CSRFToken': csrf }
+        });
+        const data = await resp.json();
+        document.getElementById('fmLoading').style.display = 'none';
+
+        if (!resp.ok || !data.success) {
+          showToast(data.error || 'Region analysis failed.', 'error');
+          document.getElementById('fmCta').style.display = 'block';
+          return;
+        }
+
+        faceMapData = data;
+        renderFaceMap(data);
+        document.getElementById('fmResults').style.display = 'block';
+        showToast('Zone analysis complete!', 'success');
+
+      } catch(e) {
+        document.getElementById('fmLoading').style.display = 'none';
+        document.getElementById('fmCta').style.display = 'block';
+        showToast('Zone analysis failed: ' + e.message, 'error');
+      }
+    }
+
+    function renderFaceMap(data) {
+      const zones = data.zones;
+      // Colour zone overlays on the SVG
+      Object.entries(zones).forEach(([zoneName, zd]) => {
+        const el = document.getElementById('zone-' + zoneName);
+        if (!el) return;
+        el.className = 'zone-overlay ' + (zd.skipped ? '' : zoneClass(zd.health_score || 50));
+      });
+      // Show first zone by default
+      selectZone('forehead');
+    }
+
+    function selectZone(zoneName) {
+      if (!faceMapData) return;
+      // Update pill active state
+      document.querySelectorAll('.zone-pill').forEach(p => p.classList.toggle('active', p.dataset.zone === zoneName));
+      // Update SVG overlay active state
+      document.querySelectorAll('.zone-overlay').forEach(r => r.classList.toggle('active', r.dataset.zone === zoneName));
+
+      const zd = faceMapData.zones[zoneName];
+      const detail = document.getElementById('zoneDetail');
+      if (!zd || zd.skipped) {
+        detail.innerHTML = `<p style="color:var(--text-muted)">Zone too small or not detected in this image.</p>`;
+        return;
+      }
+      const score = zd.health_score ?? 50;
+      let html = `
+        <div>
+          <h3 style="font-size:1.1rem;margin-bottom:0.8rem">${ZONE_LABELS[zoneName] || zoneName}</h3>
+          <span class="zone-score-badge" style="background:${scoreBg(score)};color:${scoreColor(score)};border:1px solid ${scoreColor(score)}30">
+            ${score}/100 health score
+          </span>
+          <p style="color:var(--text-secondary);font-size:0.82rem;margin-bottom:1rem">
+            Top concern: <b style="color:var(--text-primary);text-transform:capitalize">${(zd.top_concern || 'normal').replace('_',' ')}</b>
+          </p>`;
+
+      CONDITIONS.forEach(c => {
+        const v = zd.conditions[c] || 0;
+        const pct = (v * 100).toFixed(1);
+        html += `
+          <div class="zone-cond-row">
+            <span class="zone-cond-name">${COND_ICONS[c] || ''} ${c}</span>
+            <div class="zone-cond-bar">
+              <div class="zone-cond-fill" style="width:${pct}%;background:${condColor(v)}"></div>
+            </div>
+            <span class="zone-cond-pct">${pct}%</span>
+          </div>`;
+      });
+      html += `</div>`;
+      detail.innerHTML = html;
+    }
+
+    // Zone SVG click handlers
+    document.querySelectorAll('.zone-overlay').forEach(el => {
+      el.addEventListener('click', () => selectZone(el.dataset.zone));
     });
 
     // Keep Render backend alive - ping every 14 minutes
