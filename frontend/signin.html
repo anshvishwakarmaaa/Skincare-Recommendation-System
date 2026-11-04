@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In — ALSKINCARE AI</title>
+<meta name="description" content="Sign in to your ALSKINCARE AI account to access personalized skin analysis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0a0f;
+    --bg-secondary: #111118;
+    --bg-card: #16161f;
+    --bg-card-hover: #1c1c28;
+    --bg-input: #1a1a24;
+    --border-color: #2a2a3a;
+    --border-hover: #3a3a52;
+    --border-accent: #5c6bc0;
+    --text-primary: #f0f0f5;
+    --text-secondary: #8888aa;
+    --text-muted: #55556a;
+    --accent-primary: #5c6bc0;
+    --accent-secondary: #7c4dff;
+    --accent-gradient: linear-gradient(135deg, #5c6bc0, #7c4dff);
+    --success: #43e97b;
+    --warning: #ffa726;
+    --danger: #ef5350;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.6);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
+  h1,h2,h3 { font-family:'Plus Jakarta Sans','Inter',sans-serif; font-weight:700; letter-spacing:-0.03em; line-height:1.2; }
+
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+
+  /* Background decoration */
+  body::before {
+    content:'';
+    position:fixed; inset:0; z-index:0;
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(92,107,192,0.15), transparent),
+                radial-gradient(ellipse 60% 40% at 80% 80%, rgba(124,77,255,0.08), transparent);
+    pointer-events:none;
+  }
+
+  .auth-container {
+    position:relative; z-index:1;
+    width:100%; max-width:420px;
+  }
+
+  /* Logo strip */
+  .auth-logo {
+    text-align:center; margin-bottom:2rem;
+  }
+  .auth-logo a {
+    text-decoration:none; color:var(--text-primary);
+    font-size:1.3rem; font-weight:800; display:inline-flex; align-items:center; gap:8px;
+  }
+  .hero-grad {
+    background: linear-gradient(135deg, #f0f0f5 0%, #8888aa 100%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+
+  /* Card */
+  .auth-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    padding: 2.5rem;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .auth-card h2 {
+    font-size:1.7rem; margin-bottom:0.4rem;
+  }
+  .auth-subtitle {
+    color:var(--text-secondary); font-size:0.9rem; margin-bottom:2rem;
+  }
+
+  /* Flash message (registered=1, session_expired) */
+  .flash {
+    padding:0.75rem 1rem; border-radius:var(--radius-md); font-size:0.875rem;
+    font-weight:500; margin-bottom:1.5rem; display:none;
+  }
+  .flash.show { display:block; }
+  .flash-success { background:rgba(67,233,123,0.1); border:1px solid rgba(67,233,123,0.3); color:var(--success); }
+  .flash-error   { background:rgba(239,83,80,0.1);  border:1px solid rgba(239,83,80,0.3);  color:var(--danger);  }
+  .flash-warning { background:rgba(255,167,38,0.1); border:1px solid rgba(255,167,38,0.3); color:var(--warning); }
+
+  /* Form */
+  .form-group { margin-bottom:1.25rem; position:relative; }
+  label {
+    display:block; font-size:0.875rem; font-weight:600;
+    color:var(--text-secondary); margin-bottom:0.5rem;
+  }
+  .input-wrap { position:relative; }
+  input[type="text"], input[type="email"], input[type="password"] {
+    width:100%; padding:12px 16px; border-radius:var(--radius-md);
+    border:1px solid var(--border-color); background:var(--bg-input);
+    color:var(--text-primary); font-size:15px; outline:none;
+    transition:border-color 0.2s, box-shadow 0.2s;
+    font-family:inherit;
+  }
+  input:focus {
+    border-color:var(--accent-primary);
+    box-shadow:0 0 0 3px rgba(92,107,192,0.15);
+  }
+  input.error { border-color:var(--danger); box-shadow:0 0 0 3px rgba(239,83,80,0.1); }
+  input.success { border-color:var(--success); }
+  input::placeholder { color:var(--text-muted); }
+
+  .field-error {
+    font-size:0.8rem; color:var(--danger); margin-top:0.35rem;
+    display:none; animation:fadeErrIn 0.2s ease;
+  }
+  .field-error.show { display:block; }
+  @keyframes fadeErrIn { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:translateY(0)} }
+
+  /* Show/hide password toggle */
+  .pw-toggle {
+    position:absolute; right:12px; top:50%; transform:translateY(-50%);
+    background:transparent; border:none; cursor:pointer;
+    color:var(--text-muted); font-size:1rem; padding:4px;
+    transition:color 0.2s; line-height:1; display:flex; align-items:center;
+  }
+  .pw-toggle:hover { color:var(--text-secondary); }
+
+  /* Checkbox row */
+  .check-row {
+    display:flex; align-items:center; gap:0.6rem; margin-bottom:1.5rem;
+  }
+  .check-row input[type="checkbox"] {
+    width:16px; height:16px; accent-color:var(--accent-primary);
+    cursor:pointer; flex-shrink:0;
+  }
+  .check-row label { margin:0; font-size:0.875rem; cursor:pointer; }
+
+  /* Submit button */
+  .btn-primary {
+    width:100%; padding:13px 24px; border:none; border-radius:var(--radius-md);
+    font-weight:700; font-size:15px; cursor:pointer; color:#fff;
+    background:var(--accent-gradient);
+    transition:opacity 0.2s, transform 0.1s;
+    position:relative; overflow:hidden;
+  }
+  .btn-primary:hover:not(:disabled) { opacity:0.9; transform:translateY(-1px); }
+  .btn-primary:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+  .btn-primary .btn-spinner {
+    display:none; width:18px; height:18px;
+    border:2px solid rgba(255,255,255,0.35);
+    border-top-color:#fff; border-radius:50%;
+    animation:spin 0.7s linear infinite;
+    margin:0 auto;
+  }
+  .btn-primary.loading .btn-text { display:none; }
+  .btn-primary.loading .btn-spinner { display:inline-block; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  /* Divider */
+  .divider { display:flex; align-items:center; gap:1rem; margin:1.5rem 0; color:var(--text-muted); font-size:0.8rem; }
+  .divider::before,.divider::after { content:''; flex:1; height:1px; background:var(--border-color); }
+
+  /* Footer link */
+  .auth-footer { text-align:center; margin-top:1.5rem; font-size:0.875rem; color:var(--text-secondary); }
+  .auth-footer a { color:var(--accent-primary); text-decoration:none; font-weight:600; }
+  .auth-footer a:hover { text-decoration:underline; }
+
+  /* Accessible focus ring */
+  *:focus-visible { outline:2px solid var(--accent-primary); outline-offset:2px; }
+
+  @media(max-width:480px) {
+    .auth-card { padding:1.75rem 1.25rem; }
+  }
+</style>
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-logo">
+      <a href="/">✨ <span class="hero-grad">ALSKINCARE AI</span></a>
+    </div>
+
+    <div class="auth-card">
+      <h2>Welcome back</h2>
+      <p class="auth-subtitle">Sign in to continue to your skin analysis</p>
+
+      <!-- Flash messages -->
+      <div class="flash flash-success" id="flashSuccess" role="alert" aria-live="polite"></div>
+      <div class="flash flash-error"   id="flashError"   role="alert" aria-live="polite"></div>
+      <div class="flash flash-warning" id="flashWarning" role="alert" aria-live="polite"></div>
+
+      <form id="signinForm" novalidate>
+        <div class="form-group">
+          <label for="email">Email address</label>
+          <div class="input-wrap">
+            <input type="email" id="email" name="email" autocomplete="email"
+                   placeholder="you@example.com" required aria-describedby="emailErr">
+          </div>
+          <div class="field-error" id="emailErr" role="alert"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <input type="password" id="password" name="password" autocomplete="current-password"
+                   placeholder="••••••••" required aria-describedby="passwordErr">
+            <button type="button" class="pw-toggle" id="pwToggle"
+                    aria-label="Toggle password visibility" onclick="togglePw('password','pwToggle')">👁️</button>
+          </div>
+          <div class="field-error" id="passwordErr" role="alert"></div>
+        </div>
+
+        <div class="check-row">
+          <input type="checkbox" id="rememberMe" name="remember">
+          <label for="rememberMe">Keep me signed in for 30 days</label>
+        </div>
+
+        <button type="submit" class="btn-primary" id="submitBtn">
+          <span class="btn-text">Sign In</span>
+          <span class="btn-spinner" aria-hidden="true"></span>
+        </button>
+      </form>
+
+      <div class="divider">or</div>
+
+      <div class="auth-footer">
+        Don't have an account? <a href="/signup">Create one free</a>
+      </div>
+    </div>
+  </div>
+
+<script>
+  /* ── Flash from URL params ─────────────────────────────────────────── */
+  const params = new URLSearchParams(location.search);
+  if (params.get('registered') === '1') showFlash('success', '🎉 Account created! Sign in below.');
+  if (params.get('session_expired') === '1') showFlash('warning', '⏱️ Your session expired. Please sign in again.');
+
+  function showFlash(type, msg) {
+    const el = document.getElementById('flash' + type.charAt(0).toUpperCase() + type.slice(1));
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+  }
+  function hideFlashes() {
+    ['flashSuccess','flashError','flashWarning'].forEach(id => {
+      const el = document.getElementById(id);
+      el.classList.remove('show');
+      el.textContent = '';
+    });
+  }
+
+  /* ── Show/hide password toggle ─────────────────────────────────────── */
+  function togglePw(inputId, btnId) {
+    const inp = document.getElementById(inputId);
+    const btn = document.getElementById(btnId);
+    if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; btn.setAttribute('aria-label','Hide password'); }
+    else { inp.type = 'password'; btn.textContent = '👁️'; btn.setAttribute('aria-label','Show password'); }
+  }
+
+  /* ── Field helpers ─────────────────────────────────────────────────── */
+  function setFieldError(inputId, errId, msg) {
+    const inp = document.getElementById(inputId);
+    const err = document.getElementById(errId);
+    if (msg) { inp.classList.add('error'); inp.classList.remove('success'); err.textContent = msg; err.classList.add('show'); }
+    else      { inp.classList.remove('error'); inp.classList.add('success'); err.textContent = ''; err.classList.remove('show'); }
+  }
+  function clearField(inputId, errId) {
+    document.getElementById(inputId).classList.remove('error','success');
+    const err = document.getElementById(errId);
+    err.textContent = ''; err.classList.remove('show');
+  }
+
+  /* ── Inline blur validation ─────────────────────────────────────────── */
+  document.getElementById('email').addEventListener('blur', function() {
+    if (!this.value.trim()) setFieldError('email','emailErr','Email is required.');
+    else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(this.value.trim())) setFieldError('email','emailErr','Enter a valid email address.');
+    else setFieldError('email','emailErr','');
+  });
+  document.getElementById('email').addEventListener('input', function() { clearField('email','emailErr'); });
+  document.getElementById('password').addEventListener('input', function() { clearField('password','passwordErr'); });
+
+  /* ── Form submit ───────────────────────────────────────────────────── */
+  document.getElementById('signinForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    hideFlashes();
+
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const remember = document.getElementById('rememberMe').checked;
+
+    // Client-side minimum validation
+    let valid = true;
+    if (!email) { setFieldError('email','emailErr','Email is required.'); valid = false; }
+    if (!password) { setFieldError('password','passwordErr','Password is required.'); valid = false; }
+    if (!valid) return;
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true; btn.classList.add('loading');
+
+    try {
+      const resp = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ email, password, remember })
+      });
+      const data = await resp.json();
+
+      if (resp.ok && data.success) {
+        // Redirect to the page they were trying to reach, or home
+        const next = params.get('next') || '/';
+        window.location.href = next;
+      } else {
+        // Generic error to avoid user enumeration
+        showFlash('error', data.error || 'Invalid email or password.');
+        setFieldError('email','emailErr','');
+        setFieldError('password','passwordErr','');
+      }
+    } catch (err) {
+      showFlash('error', 'Could not reach server. Please try again.');
+    } finally {
+      btn.disabled = false; btn.classList.remove('loading');
+    }
+  });
+</script>
+</body>
+</html>

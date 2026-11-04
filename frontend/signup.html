@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Account — ALSKINCARE AI</title>
+<meta name="description" content="Create a free ALSKINCARE AI account for personalized skin analysis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary:#0a0a0f; --bg-secondary:#111118; --bg-card:#16161f; --bg-card-hover:#1c1c28;
+    --bg-input:#1a1a24; --border-color:#2a2a3a; --border-hover:#3a3a52; --border-accent:#5c6bc0;
+    --text-primary:#f0f0f5; --text-secondary:#8888aa; --text-muted:#55556a;
+    --accent-primary:#5c6bc0; --accent-secondary:#7c4dff;
+    --accent-gradient:linear-gradient(135deg,#5c6bc0,#7c4dff);
+    --success:#43e97b; --warning:#ffa726; --danger:#ef5350;
+    --radius-md:12px; --radius-lg:16px; --radius-xl:24px;
+    --shadow-lg:0 8px 32px rgba(0,0,0,0.6);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
+  h1,h2,h3{font-family:'Plus Jakarta Sans','Inter',sans-serif;font-weight:700;letter-spacing:-0.03em;line-height:1.2;}
+  body{
+    background-color:var(--bg-primary); color:var(--text-primary);
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:2rem 1rem;
+  }
+  body::before{
+    content:''; position:fixed; inset:0; z-index:0;
+    background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(92,107,192,0.15),transparent),
+               radial-gradient(ellipse 60% 40% at 80% 80%,rgba(124,77,255,0.08),transparent);
+    pointer-events:none;
+  }
+  .auth-container{position:relative;z-index:1;width:100%;max-width:440px;}
+  .auth-logo{text-align:center;margin-bottom:2rem;}
+  .auth-logo a{text-decoration:none;color:var(--text-primary);font-size:1.3rem;font-weight:800;display:inline-flex;align-items:center;gap:8px;}
+  .hero-grad{background:linear-gradient(135deg,#f0f0f5 0%,#8888aa 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .auth-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-xl);padding:2.5rem;box-shadow:var(--shadow-lg);}
+  .auth-card h2{font-size:1.7rem;margin-bottom:0.4rem;}
+  .auth-subtitle{color:var(--text-secondary);font-size:0.9rem;margin-bottom:2rem;}
+  .flash{padding:0.75rem 1rem;border-radius:var(--radius-md);font-size:0.875rem;font-weight:500;margin-bottom:1.5rem;display:none;}
+  .flash.show{display:block;}
+  .flash-error{background:rgba(239,83,80,0.1);border:1px solid rgba(239,83,80,0.3);color:var(--danger);}
+  .form-group{margin-bottom:1.1rem;position:relative;}
+  label{display:block;font-size:0.875rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.5rem;}
+  .input-wrap{position:relative;}
+  input[type="text"],input[type="email"],input[type="password"]{
+    width:100%;padding:12px 16px;border-radius:var(--radius-md);
+    border:1px solid var(--border-color);background:var(--bg-input);
+    color:var(--text-primary);font-size:15px;outline:none;
+    transition:border-color 0.2s,box-shadow 0.2s;font-family:inherit;
+  }
+  input:focus{border-color:var(--accent-primary);box-shadow:0 0 0 3px rgba(92,107,192,0.15);}
+  input.error{border-color:var(--danger);box-shadow:0 0 0 3px rgba(239,83,80,0.1);}
+  input.valid{border-color:var(--success);}
+  input::placeholder{color:var(--text-muted);}
+  .field-error{font-size:0.8rem;color:var(--danger);margin-top:0.35rem;display:none;animation:fadeErrIn 0.2s ease;}
+  .field-error.show{display:block;}
+  @keyframes fadeErrIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+  .pw-toggle{
+    position:absolute;right:12px;top:50%;transform:translateY(-50%);
+    background:transparent;border:none;cursor:pointer;
+    color:var(--text-muted);font-size:1rem;padding:4px;
+    transition:color 0.2s;line-height:1;display:flex;align-items:center;
+  }
+  .pw-toggle:hover{color:var(--text-secondary);}
+
+  /* Password strength bar */
+  .strength-wrap{margin-top:0.5rem;}
+  .strength-bar{height:4px;border-radius:999px;background:var(--border-color);overflow:hidden;}
+  .strength-fill{height:100%;width:0;border-radius:999px;transition:width 0.3s ease,background 0.3s ease;}
+  .strength-label{font-size:0.75rem;color:var(--text-muted);margin-top:4px;}
+
+  .btn-primary{
+    width:100%;padding:13px 24px;border:none;border-radius:var(--radius-md);
+    font-weight:700;font-size:15px;cursor:pointer;color:#fff;
+    background:var(--accent-gradient);
+    transition:opacity 0.2s,transform 0.1s;position:relative;overflow:hidden;
+  }
+  .btn-primary:hover:not(:disabled){opacity:0.9;transform:translateY(-1px);}
+  .btn-primary:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+  .btn-primary .btn-spinner{
+    display:none;width:18px;height:18px;
+    border:2px solid rgba(255,255,255,0.35);border-top-color:#fff;border-radius:50%;
+    animation:spin 0.7s linear infinite;margin:0 auto;
+  }
+  .btn-primary.loading .btn-text{display:none;}
+  .btn-primary.loading .btn-spinner{display:inline-block;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .divider{display:flex;align-items:center;gap:1rem;margin:1.5rem 0;color:var(--text-muted);font-size:0.8rem;}
+  .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border-color);}
+  .auth-footer{text-align:center;margin-top:1.5rem;font-size:0.875rem;color:var(--text-secondary);}
+  .auth-footer a{color:var(--accent-primary);text-decoration:none;font-weight:600;}
+  .auth-footer a:hover{text-decoration:underline;}
+  *:focus-visible{outline:2px solid var(--accent-primary);outline-offset:2px;}
+  @media(max-width:480px){.auth-card{padding:1.75rem 1.25rem;}}
+</style>
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-logo">
+      <a href="/">✨ <span class="hero-grad">ALSKINCARE AI</span></a>
+    </div>
+
+    <div class="auth-card">
+      <h2>Create account</h2>
+      <p class="auth-subtitle">Start your personalized skin analysis journey</p>
+
+      <div class="flash flash-error" id="flashError" role="alert" aria-live="polite"></div>
+
+      <form id="signupForm" novalidate>
+        <div class="form-group">
+          <label for="name">Full name</label>
+          <input type="text" id="name" name="name" autocomplete="name"
+                 placeholder="Jane Doe" required aria-describedby="nameErr"
+                 minlength="2" maxlength="50">
+          <div class="field-error" id="nameErr" role="alert"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email address</label>
+          <input type="email" id="email" name="email" autocomplete="email"
+                 placeholder="you@example.com" required aria-describedby="emailErr">
+          <div class="field-error" id="emailErr" role="alert"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <input type="password" id="password" name="password" autocomplete="new-password"
+                   placeholder="Min 8 chars, 1 letter, 1 number" required aria-describedby="passwordErr">
+            <button type="button" class="pw-toggle" id="pwToggle1"
+                    aria-label="Toggle password visibility" onclick="togglePw('password','pwToggle1')">👁️</button>
+          </div>
+          <div class="strength-wrap">
+            <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+            <div class="strength-label" id="strengthLabel"></div>
+          </div>
+          <div class="field-error" id="passwordErr" role="alert"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="confirm_password">Confirm password</label>
+          <div class="input-wrap">
+            <input type="password" id="confirm_password" name="confirm_password"
+                   autocomplete="new-password" placeholder="Repeat your password"
+                   required aria-describedby="confirmErr">
+            <button type="button" class="pw-toggle" id="pwToggle2"
+                    aria-label="Toggle password visibility" onclick="togglePw('confirm_password','pwToggle2')">👁️</button>
+          </div>
+          <div class="field-error" id="confirmErr" role="alert"></div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="submitBtn" style="margin-top:0.5rem">
+          <span class="btn-text">Create Account</span>
+          <span class="btn-spinner" aria-hidden="true"></span>
+        </button>
+      </form>
+
+      <div class="divider">or</div>
+      <div class="auth-footer">
+        Already have an account? <a href="/signin">Sign in</a>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const COMMON_PW = new Set([
+    'password','password1','password123','123456','12345678','qwerty',
+    'abc123','monkey','iloveyou','admin','letmein','welcome','dragon',
+    'master','sunshine','football','shadow','superman','princess','baseball',
+    'pass','pass123','qwerty123','trustno1','batman','login','hello','charlie'
+  ]);
+
+  function togglePw(inputId, btnId) {
+    const inp = document.getElementById(inputId);
+    const btn = document.getElementById(btnId);
+    if (inp.type === 'password') { inp.type='text'; btn.textContent='🙈'; btn.setAttribute('aria-label','Hide password'); }
+    else { inp.type='password'; btn.textContent='👁️'; btn.setAttribute('aria-label','Show password'); }
+  }
+
+  function setErr(inputId, errId, msg) {
+    const inp = document.getElementById(inputId), err = document.getElementById(errId);
+    if (msg) { inp.classList.add('error'); inp.classList.remove('valid'); err.textContent=msg; err.classList.add('show'); }
+    else      { inp.classList.remove('error'); inp.classList.add('valid'); err.textContent=''; err.classList.remove('show'); }
+  }
+  function clearField(inputId, errId) {
+    document.getElementById(inputId).classList.remove('error','valid');
+    const err=document.getElementById(errId); err.textContent=''; err.classList.remove('show');
+  }
+
+  /* Password strength meter */
+  function measureStrength(pw) {
+    if (!pw) return { score:0, label:'', color:'' };
+    let score = 0;
+    if (pw.length >= 8)  score++;
+    if (pw.length >= 12) score++;
+    if (/[A-Z]/.test(pw)) score++;
+    if (/\d/.test(pw))    score++;
+    if (/[^A-Za-z0-9]/.test(pw)) score++;
+    if (COMMON_PW.has(pw.toLowerCase())) score = 0;
+    if (score <= 1) return { score:1, label:'Weak', color:'var(--danger)' };
+    if (score <= 3) return { score:3, label:'Fair', color:'var(--warning)' };
+    return { score:5, label:'Strong', color:'var(--success)' };
+  }
+
+  document.getElementById('password').addEventListener('input', function() {
+    clearField('password','passwordErr');
+    const str = measureStrength(this.value);
+    const fill = document.getElementById('strengthFill');
+    const lbl  = document.getElementById('strengthLabel');
+    if (this.value) {
+      fill.style.width = (str.score / 5 * 100) + '%';
+      fill.style.background = str.color;
+      lbl.textContent = str.label;
+      lbl.style.color = str.color;
+    } else {
+      fill.style.width = '0'; lbl.textContent = '';
+    }
+  });
+
+  /* Blur validations */
+  document.getElementById('name').addEventListener('blur', function() {
+    const v = this.value.trim();
+    if (v.length < 2) setErr('name','nameErr','Name must be at least 2 characters.');
+    else if (v.length > 50) setErr('name','nameErr','Name must be at most 50 characters.');
+    else setErr('name','nameErr','');
+  });
+  document.getElementById('email').addEventListener('blur', function() {
+    const v = this.value.trim();
+    if (!v) setErr('email','emailErr','Email is required.');
+    else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) setErr('email','emailErr','Enter a valid email address.');
+    else setErr('email','emailErr','');
+  });
+  document.getElementById('password').addEventListener('blur', function() {
+    const pw = this.value;
+    if (pw.length < 8) setErr('password','passwordErr','Password must be at least 8 characters.');
+    else if (!/[A-Za-z]/.test(pw)) setErr('password','passwordErr','Password must contain at least one letter.');
+    else if (!/\d/.test(pw)) setErr('password','passwordErr','Password must contain at least one number.');
+    else if (COMMON_PW.has(pw.toLowerCase())) setErr('password','passwordErr','This password is too common.');
+    else setErr('password','passwordErr','');
+  });
+  document.getElementById('confirm_password').addEventListener('blur', function() {
+    const pw = document.getElementById('password').value;
+    if (this.value !== pw) setErr('confirm_password','confirmErr','Passwords do not match.');
+    else setErr('confirm_password','confirmErr','');
+  });
+  ['name','email','confirm_password'].forEach(id => {
+    document.getElementById(id).addEventListener('input', function() {
+      clearField(id, id==='confirm_password'?'confirmErr':id+'Err');
+    });
+  });
+
+  /* Submit */
+  document.getElementById('signupForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const flashEl = document.getElementById('flashError');
+    flashEl.classList.remove('show'); flashEl.textContent='';
+
+    const name     = document.getElementById('name').value.trim();
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const confirm  = document.getElementById('confirm_password').value;
+
+    let valid = true;
+    if (name.length < 2) { setErr('name','nameErr','Name must be at least 2 characters.'); valid=false; }
+    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setErr('email','emailErr','Enter a valid email address.'); valid=false; }
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      setErr('password','passwordErr','Password must be 8+ chars with a letter and a number.'); valid=false;
+    }
+    if (password !== confirm) { setErr('confirm_password','confirmErr','Passwords do not match.'); valid=false; }
+    if (!valid) return;
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled=true; btn.classList.add('loading');
+
+    try {
+      const resp = await fetch('/api/auth/signup', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        credentials:'same-origin',
+        body: JSON.stringify({ name, email, password, confirm_password: confirm })
+      });
+      const data = await resp.json();
+
+      if (resp.ok && data.success) {
+        window.location.href = '/signin?registered=1';
+      } else if (data.errors) {
+        Object.entries(data.errors).forEach(([field, msg]) => {
+          const errMap = { name:'nameErr', email:'emailErr', password:'passwordErr', confirm_password:'confirmErr' };
+          if (errMap[field]) setErr(field, errMap[field], msg);
+        });
+      } else {
+        flashEl.textContent = data.error || 'Signup failed. Please try again.';
+        flashEl.classList.add('show');
+      }
+    } catch(err) {
+      flashEl.textContent = 'Could not reach server. Please try again.';
+      flashEl.classList.add('show');
+    } finally {
+      btn.disabled=false; btn.classList.remove('loading');
+    }
+  });
+</script>
+</body>
+</html>

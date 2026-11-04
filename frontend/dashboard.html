@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>History Dashboard — ALSKINCARE AI</title>
+<meta name="description" content="View your skin analysis history, track trends, and monitor your skin health over time.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --bg-primary: #0a0a0f;
+    --bg-secondary: #111118;
+    --bg-card: #16161f;
+    --bg-card-hover: #1c1c28;
+    --bg-input: #1a1a24;
+    --border-color: #2a2a3a;
+    --border-hover: #3a3a52;
+    --border-accent: #5c6bc0;
+    --text-primary: #f0f0f5;
+    --text-secondary: #8888aa;
+    --text-muted: #55556a;
+    --accent-primary: #5c6bc0;
+    --accent-secondary: #7c4dff;
+    --accent-gradient: linear-gradient(135deg, #5c6bc0, #7c4dff);
+    --success: #43e97b;
+    --warning: #ffa726;
+    --danger: #ef5350;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.4);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.5);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.6);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+  }
+
+  /* ── Navbar ── */
+  .navbar {
+    position: sticky; top: 0; z-index: 1000;
+    padding: 16px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color);
+  }
+  .nav-left { display: flex; align-items: center; gap: 1.5rem; }
+  .back-link {
+    display: flex; align-items: center; gap: 6px;
+    color: var(--text-secondary); text-decoration: none;
+    font-size: 0.9rem; font-weight: 500; transition: color .2s;
+  }
+  .back-link:hover { color: var(--text-primary); }
+  .nav-logo {
+    font-size: 1.2rem; font-weight: 800;
+    display: flex; align-items: center; gap: 8px;
+    text-decoration: none; color: var(--text-primary);
+  }
+  .logo-grad {
+    background: linear-gradient(135deg, #f0f0f5 0%, #8888aa 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+
+  /* ── User Menu ── */
+  .user-menu { position: relative; }
+  .user-btn {
+    background: var(--accent-gradient); border: none; border-radius: 999px;
+    width: 34px; height: 34px; cursor: pointer; font-weight: 700;
+    font-size: 0.9rem; color: #fff; display: flex; align-items: center;
+    justify-content: center; flex-shrink: 0;
+  }
+  .user-dropdown {
+    display: none; position: absolute; top: calc(100% + 10px); right: 0;
+    background: var(--bg-card); border: 1px solid var(--border-color);
+    border-radius: var(--radius-md); padding: 0.75rem; min-width: 180px;
+    box-shadow: var(--shadow-lg); z-index: 200;
+  }
+  .user-dropdown.open { display: block; }
+  .user-name { font-weight: 700; font-size: 0.9rem; margin-bottom: 0.3rem; color: var(--text-primary); }
+  .user-email { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.75rem; word-break: break-all; }
+  .dropdown-divider { border: none; border-top: 1px solid var(--border-color); margin-bottom: 0.75rem; }
+  .logout-btn {
+    width: 100%; padding: 8px 12px; border-radius: var(--radius-sm); border: none;
+    background: rgba(239,83,80,0.1); color: var(--danger); cursor: pointer;
+    font-weight: 600; font-size: 0.85rem; text-align: left; transition: background 0.2s;
+  }
+  .logout-btn:hover { background: rgba(239,83,80,0.2); }
+
+  /* ── Page Layout ── */
+  .page { max-width: 1200px; margin: 0 auto; padding: 2.5rem 2rem 4rem; }
+
+  .page-header { margin-bottom: 2.5rem; }
+  .page-header h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); margin-bottom: 0.4rem; }
+  .page-header p { color: var(--text-secondary); font-size: 0.95rem; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .card:hover { border-color: var(--border-hover); box-shadow: var(--shadow-md); }
+
+  /* ── KPI Row ── */
+  .kpi-row {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem; margin-bottom: 2rem;
+  }
+  .kpi-card { padding: 1.5rem; text-align: center; }
+  .kpi-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+  .kpi-value {
+    font-size: 2.2rem; font-weight: 800; letter-spacing: -0.04em;
+    background: var(--accent-gradient);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    line-height: 1;
+  }
+  .kpi-label { color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.4rem; }
+
+  /* ── Charts Row ── */
+  .charts-row {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 1.5rem; margin-bottom: 2rem;
+  }
+  .chart-card { padding: 1.5rem; }
+  .chart-card h3 { font-size: 1rem; margin-bottom: 1.2rem; color: var(--text-primary); }
+  .chart-wrap { position: relative; height: 220px; }
+
+  /* ── Table ── */
+  .table-card { padding: 1.5rem; margin-bottom: 2rem; overflow-x: auto; }
+  .table-card h3 { font-size: 1rem; margin-bottom: 1.2rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  thead th {
+    text-align: left; padding: 0.6rem 1rem;
+    color: var(--text-muted); font-size: 0.75rem;
+    font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+    border-bottom: 1px solid var(--border-color);
+  }
+  tbody tr { border-bottom: 1px solid var(--border-color); transition: background 0.15s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--bg-card-hover); }
+  tbody td { padding: 0.85rem 1rem; color: var(--text-primary); vertical-align: middle; }
+  .td-date { color: var(--text-secondary); font-size: 0.82rem; white-space: nowrap; }
+  .score-badge {
+    display: inline-block; padding: 4px 12px; border-radius: 999px;
+    font-weight: 700; font-size: 0.85rem;
+  }
+  .score-high { background: rgba(67,233,123,0.15); color: var(--success); border: 1px solid rgba(67,233,123,0.3); }
+  .score-mid  { background: rgba(255,167,38,0.15); color: var(--warning); border: 1px solid rgba(255,167,38,0.3); }
+  .score-low  { background: rgba(239,83,80,0.15);  color: var(--danger);  border: 1px solid rgba(239,83,80,0.3); }
+  .cond-tag {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem;
+    font-weight: 600; margin: 2px; background: rgba(92,107,192,0.12);
+    color: var(--accent-primary); border: 1px solid rgba(92,107,192,0.25);
+    text-transform: capitalize;
+  }
+  .skin-type-pill {
+    display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem;
+    font-weight: 600; background: var(--bg-input); color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+  }
+
+  /* ── Empty State ── */
+  .empty-state {
+    text-align: center; padding: 5rem 2rem;
+  }
+  .empty-icon { font-size: 4rem; margin-bottom: 1rem; opacity: 0.5; }
+  .empty-state h2 { font-size: 1.4rem; margin-bottom: 0.5rem; color: var(--text-primary); }
+  .empty-state p { color: var(--text-secondary); margin-bottom: 1.5rem; }
+  .btn-primary {
+    display: inline-block; padding: 12px 28px; border: none;
+    border-radius: var(--radius-md); font-weight: 600; font-size: 15px;
+    cursor: pointer; color: #fff; background: var(--accent-gradient);
+    text-decoration: none; transition: opacity .2s, transform .1s;
+  }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* ── Loading skeleton ── */
+  .skeleton { animation: shimmer 1.5s infinite linear; background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-card-hover) 50%, var(--bg-card) 75%); background-size: 200% 100%; border-radius: var(--radius-md); }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+  .skeleton-kpi { height: 120px; }
+  .skeleton-chart { height: 270px; }
+  .skeleton-table { height: 300px; }
+
+  /* ── Toast ── */
+  .toast-container { position: fixed; top: 80px; right: 20px; z-index: 10000; display: flex; flex-direction: column; gap: .5rem; }
+  .toast {
+    padding: .8rem 1.2rem; border-radius: var(--radius-md); font-size: .9rem;
+    font-weight: 500; animation: toastIn .3s ease; max-width: 340px;
+    border: 1px solid var(--border-color); background: var(--bg-card);
+    color: var(--text-primary);
+  }
+  .toast-error { background: rgba(239,83,80,.1); border-color: rgba(239,83,80,.3); color: var(--danger); }
+  @keyframes toastIn { from{opacity:0;transform:translateX(40px)} to{opacity:1;transform:translateX(0)} }
+
+  /* ── Responsive ── */
+  @media(max-width: 900px) {
+    .kpi-row { grid-template-columns: 1fr 1fr; }
+    .charts-row { grid-template-columns: 1fr; }
+  }
+  @media(max-width: 600px) {
+    .kpi-row { grid-template-columns: 1fr; }
+    .navbar { padding: 14px 16px; }
+    .page { padding: 1.5rem 1rem 3rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toast-container" id="toasts"></div>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="nav-left">
+    <a href="/" class="back-link">← Back to Analyzer</a>
+    <a href="/dashboard" class="nav-logo">✨ <span class="logo-grad">ALSKINCARE AI</span></a>
+  </div>
+  <div class="user-menu" id="userMenu" style="display:none">
+    <button class="user-btn" id="userBtn" onclick="toggleDropdown()" aria-haspopup="true" aria-expanded="false" aria-label="User menu">
+      <span id="userInitial">?</span>
+    </button>
+    <div class="user-dropdown" id="userDropdown">
+      <div class="user-name" id="userName"></div>
+      <div class="user-email" id="userEmail"></div>
+      <hr class="dropdown-divider">
+      <button class="logout-btn" onclick="logout()">🚪 Sign Out</button>
+    </div>
+  </div>
+</nav>
+
+<!-- Main -->
+<main class="page">
+  <div class="page-header">
+    <h1>📊 Skin Health Dashboard</h1>
+    <p>Track your skin analysis history and monitor improvements over time</p>
+  </div>
+
+  <!-- Loading skeletons -->
+  <div id="loadingState">
+    <div class="kpi-row">
+      <div class="card skeleton skeleton-kpi"></div>
+      <div class="card skeleton skeleton-kpi"></div>
+      <div class="card skeleton skeleton-kpi"></div>
+    </div>
+    <div class="charts-row">
+      <div class="card skeleton skeleton-chart"></div>
+      <div class="card skeleton skeleton-chart"></div>
+    </div>
+    <div class="card skeleton skeleton-table"></div>
+  </div>
+
+  <!-- Empty state -->
+  <div id="emptyState" style="display:none">
+    <div class="card empty-state">
+      <div class="empty-icon">🧴</div>
+      <h2>No scans yet</h2>
+      <p>Analyze your skin to start tracking your progress and seeing trends over time.</p>
+      <a href="/" class="btn-primary">🔬 Analyze My Skin</a>
+    </div>
+  </div>
+
+  <!-- Dashboard content -->
+  <div id="dashContent" style="display:none">
+
+    <!-- KPI row -->
+    <div class="kpi-row">
+      <div class="card kpi-card">
+        <div class="kpi-icon">🔬</div>
+        <div class="kpi-value" id="kpiTotal">—</div>
+        <div class="kpi-label">Total Scans</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-icon">💯</div>
+        <div class="kpi-value" id="kpiAvg">—</div>
+        <div class="kpi-label">Average Health Score</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-icon">🧬</div>
+        <div class="kpi-value" id="kpiLatest">—</div>
+        <div class="kpi-label">Latest Skin Type</div>
+      </div>
+    </div>
+
+    <!-- Charts row -->
+    <div class="charts-row">
+      <div class="card chart-card">
+        <h3>📈 Health Score Over Time</h3>
+        <div class="chart-wrap"><canvas id="lineChart"></canvas></div>
+      </div>
+      <div class="card chart-card">
+        <h3>🧪 Average Condition Levels</h3>
+        <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- History table -->
+    <div class="card table-card">
+      <h3>🗓️ Scan History</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Skin Type</th>
+            <th>Health Score</th>
+            <th>Top Conditions</th>
+          </tr>
+        </thead>
+        <tbody id="historyTableBody"></tbody>
+      </table>
+    </div>
+
+  </div><!-- /dashContent -->
+</main>
+
+<script>
+  const API = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:5000'
+    : window.location.origin;
+
+  const CONDITIONS = ['acne','blackheads','dark spots','dryness','normal','oily','pores','wrinkles'];
+  const COND_ICONS = { acne:'🔴', blackheads:'⬛', 'dark spots':'🟤', dryness:'💧', normal:'✅', oily:'💦', pores:'🔵', wrinkles:'〰️' };
+
+  let lineChart = null, barChart = null;
+
+  // ── Toast ──────────────────────────────────────────────────────────────────
+  function showToast(msg, type = 'success') {
+    const c = document.getElementById('toasts'), t = document.createElement('div');
+    t.className = `toast toast-${type}`; t.textContent = msg; c.appendChild(t);
+    setTimeout(() => t.remove(), 3500);
+  }
+
+  // ── User dropdown ──────────────────────────────────────────────────────────
+  function toggleDropdown() {
+    const dd = document.getElementById('userDropdown');
+    dd.classList.toggle('open');
+    document.getElementById('userBtn').setAttribute('aria-expanded', dd.classList.contains('open'));
+  }
+  document.addEventListener('click', e => {
+    if (!document.getElementById('userMenu')?.contains(e.target)) {
+      document.getElementById('userDropdown')?.classList.remove('open');
+    }
+  });
+  async function logout() {
+    try { await fetch(`${API}/api/auth/logout`, { method:'POST', credentials:'include' }); } catch(e) {}
+    window.location.href = '/signin';
+  }
+
+  // ── Auth guard ─────────────────────────────────────────────────────────────
+  async function init() {
+    try {
+      const r = await fetch(`${API}/api/auth/me`, { credentials:'include' });
+      if (!r.ok || r.status === 401) { window.location.href = '/signin?next=/dashboard'; return; }
+      const d = await r.json();
+      const u = d.user;
+      const menu = document.getElementById('userMenu');
+      menu.style.display = 'flex'; menu.style.alignItems = 'center';
+      document.getElementById('userInitial').textContent = (u.name || '?')[0].toUpperCase();
+      document.getElementById('userName').textContent = u.name;
+      document.getElementById('userEmail').textContent = u.email;
+    } catch(e) {
+      window.location.href = '/signin';
+      return;
+    }
+    loadHistory();
+  }
+
+  // ── Load history ───────────────────────────────────────────────────────────
+  async function loadHistory() {
+    try {
+      const r = await fetch(`${API}/api/history`, { credentials:'include' });
+      if (!r.ok) { showToast('Failed to load history', 'error'); hideSkeleton(); return; }
+      const d = await r.json();
+      hideSkeleton();
+      if (!d.history || d.history.length === 0) {
+        document.getElementById('emptyState').style.display = 'block';
+        return;
+      }
+      document.getElementById('dashContent').style.display = 'block';
+      renderDashboard(d.history);
+    } catch(e) {
+      hideSkeleton();
+      showToast('Cannot reach backend', 'error');
+    }
+  }
+
+  function hideSkeleton() { document.getElementById('loadingState').style.display = 'none'; }
+
+  // ── Render everything ──────────────────────────────────────────────────────
+  function renderDashboard(history) {
+    // KPIs
+    const total = history.length;
+    const avg = Math.round(history.reduce((s, h) => s + (h.health_score || 0), 0) / total);
+    const latest = history[0];
+
+    document.getElementById('kpiTotal').textContent = total;
+    document.getElementById('kpiAvg').textContent = avg + '/100';
+    document.getElementById('kpiLatest').textContent = latest.skin_type || '—';
+
+    // Line chart — health score over time (oldest first)
+    const chronological = [...history].reverse();
+    const labels = chronological.map(h => {
+      const d = new Date(h.created_at);
+      return d.toLocaleDateString('en-US', { month:'short', day:'numeric' });
+    });
+    const scores = chronological.map(h => h.health_score || 0);
+
+    if (lineChart) lineChart.destroy();
+    const lineCtx = document.getElementById('lineChart').getContext('2d');
+    lineChart = new Chart(lineCtx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          data: scores,
+          borderColor: '#5c6bc0',
+          backgroundColor: 'rgba(92,107,192,0.12)',
+          borderWidth: 2.5,
+          pointBackgroundColor: scores.map(s => s >= 70 ? '#43e97b' : s >= 50 ? '#ffa726' : '#ef5350'),
+          pointRadius: 5,
+          tension: 0.35,
+          fill: true,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#8888aa', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+          y: { min: 0, max: 100, ticks: { color: '#8888aa', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.06)' } }
+        }
+      }
+    });
+
+    // Bar chart — average condition levels
+    const condAvgs = CONDITIONS.map(c => {
+      const vals = history.map(h => (h.conditions && h.conditions[c]) ? h.conditions[c] * 100 : 0);
+      return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+    });
+    const barColors = condAvgs.map(v => v > 60 ? 'rgba(239,83,80,0.75)' : v > 35 ? 'rgba(255,167,38,0.75)' : 'rgba(92,107,192,0.75)');
+
+    if (barChart) barChart.destroy();
+    const barCtx = document.getElementById('barChart').getContext('2d');
+    barChart = new Chart(barCtx, {
+      type: 'bar',
+      data: {
+        labels: CONDITIONS.map(c => c.replace(/\b\w/g, l => l.toUpperCase())),
+        datasets: [{
+          data: condAvgs.map(v => v.toFixed(1)),
+          backgroundColor: barColors,
+          borderRadius: 6,
+          borderSkipped: false,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.parsed.y.toFixed(1) + '%'} } },
+        scales: {
+          x: { ticks: { color: '#8888aa', font: { size: 10 } }, grid: { display: false } },
+          y: { min: 0, max: 100, ticks: { color: '#8888aa', font: { size: 11 }, callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+        }
+      }
+    });
+
+    // Table
+    const tbody = document.getElementById('historyTableBody');
+    tbody.innerHTML = '';
+    history.forEach(h => {
+      const date = new Date(h.created_at).toLocaleString('en-US', { month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' });
+      const score = h.health_score || 0;
+      const scoreCls = score >= 70 ? 'score-high' : score >= 50 ? 'score-mid' : 'score-low';
+      const conds = h.conditions || {};
+      const topConds = Object.entries(conds)
+        .filter(([k, v]) => k !== 'normal' && v > 0.4)
+        .sort(([,a],[,b]) => b - a)
+        .slice(0, 3)
+        .map(([k]) => `<span class="cond-tag">${COND_ICONS[k] || ''} ${k}</span>`)
+        .join('');
+
+      tbody.innerHTML += `
+        <tr>
+          <td class="td-date">${date}</td>
+          <td><span class="skin-type-pill">${h.skin_type || 'Unknown'}</span></td>
+          <td><span class="score-badge ${scoreCls}">${score}/100</span></td>
+          <td>${topConds || '<span style="color:var(--text-muted);font-size:0.8rem">None detected</span>'}</td>
+        </tr>`;
+    });
+  }
+
+  init();
+</script>
+</body>
+</html>
