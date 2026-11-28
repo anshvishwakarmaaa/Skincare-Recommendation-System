@@ -12,7 +12,7 @@ Endpoints (all under /api/auth):
 import re
 from datetime import datetime, timezone
 
-from flask import Blueprint, request, jsonify, session
+from flask import Blueprint, request, jsonify
 from flask_login import login_user, logout_user, login_required, current_user
 from flask_wtf.csrf import generate_csrf
 
@@ -20,11 +20,6 @@ from extensions import db, limiter
 from models import User
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
-
-# ── Exempt auth endpoints from CSRF (they send credentials, not mutate state)
-# CSRF is still enforced on /api/analyze and /api/chat via X-CSRFToken header.
-# Blueprint-level exemption is set in app.py via csrf.exempt(auth_bp).
-
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Validation helpers
@@ -97,15 +92,8 @@ def _validate_password(password: str) -> str:
 @auth_bp.route("/csrf", methods=["GET"])
 def get_csrf_token():
     """Return a CSRF token the JS frontend can include in X-CSRFToken header."""
-    token = generate_csrf()
-    response = jsonify({"csrf_token": token})
-    response.set_cookie(
-        "csrf_token",
-        token,
-        samesite="Lax",
-        secure=False,   # set True in prod via app config
-        httponly=False, # JS needs to read it
-    )
+    response = jsonify({"csrf_token": generate_csrf()})
+    response.headers["Cache-Control"] = "no-store"
     return response
 
 

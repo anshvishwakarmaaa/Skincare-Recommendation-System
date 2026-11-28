@@ -6,7 +6,7 @@ from tqdm import tqdm
 
 from src.data_preprocessing import validate_dataset, create_balanced_dataset, split_dataset
 from src.pytorch_train import train_fixed_model, find_optimal_thresholds, evaluate_on_test
-from config import CONDITIONS
+from config import CONDITIONS, MODEL_PATH
 
 def main():
     parser = argparse.ArgumentParser(description="AI Skincare Model Training Pipeline")
@@ -45,6 +45,8 @@ def main():
     print("\n==================================================")
     print("🚀 STEP 4: Finding Optimal Thresholds")
     print("==================================================")
+    checkpoint = torch.load(MODEL_PATH, map_location=device)
+    model.load_state_dict(checkpoint["model_state_dict"])
     optimal_thresholds = find_optimal_thresholds(model, val_loader, device, CONDITIONS)
     
     print("\n==================================================")

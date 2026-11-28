@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — ALSKINCARE AI</title>
+  <meta name="description" content="Manage your ALSKINCARE AI account settings.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/css/tokens.css">
+  <link rel="stylesheet" href="/frontend/css/components.css">
+  <link rel="stylesheet" href="/frontend/css/layout.css">
+  <style>
+    .settings-container {
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    .settings-section {
+      background: var(--color-bg-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-2xl);
+      margin-bottom: var(--space-2xl);
+    }
+
+    .settings-section h2 {
+      margin-bottom: var(--space-xl);
+      font-size: var(--text-h3-size);
+    }
+
+    .settings-item {
+      margin-bottom: var(--space-2xl);
+    }
+
+    .settings-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .settings-item label {
+      display: block;
+      margin-bottom: var(--space-sm);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .settings-item .help-text {
+      font-size: 0.85rem;
+      color: var(--color-text-muted);
+      margin-top: var(--space-sm);
+    }
+
+    .danger-zone {
+      background: rgba(160, 51, 54, 0.05);
+      border: 1px solid rgba(160, 51, 54, 0.3);
+      border-radius: var(--radius-lg);
+      padding: var(--space-2xl);
+    }
+
+    .danger-zone h2 {
+      color: var(--color-danger);
+      margin-bottom: var(--space-lg);
+    }
+
+    .danger-zone p {
+      color: var(--color-text-secondary);
+      margin-bottom: var(--space-xl);
+    }
+
+    .danger-buttons {
+      display: flex;
+      gap: var(--space-lg);
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 640px) {
+      .settings-section {
+        padding: var(--space-lg);
+      }
+
+      .danger-zone {
+        padding: var(--space-lg);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-content">
+        <a href="/" class="logo">ALSKINCARE</a>
+        <nav class="nav-links" id="siteNav" aria-label="Main navigation">
+          <a href="/analyze">Analyze</a>
+          <a href="/about">About</a>
+          <a href="/privacy">Privacy</a>
+        </nav>
+        <div class="header-right">
+          <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false" aria-controls="siteNav">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+          <div class="user-menu" id="userMenu" style="display: none;">
+            <button class="user-btn" id="userBtn" aria-haspopup="true" aria-expanded="false" aria-label="User menu">
+              <span id="userInitial">?</span>
+            </button>
+            <div class="user-dropdown" id="userDropdown">
+              <div class="user-dropdown-header">
+                <div class="user-name" id="userName"></div>
+                <div class="user-email" id="userEmail"></div>
+              </div>
+              <div class="user-dropdown-links">
+                <a href="/dashboard" class="user-dropdown-link">Dashboard</a>
+                <a href="/settings" class="user-dropdown-link active">Settings</a>
+                <button class="user-dropdown-link user-dropdown-logout" onclick="Auth.logout()">Sign Out</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main class="container">
+      <div class="page settings-container">
+        <div class="page-header">
+          <h1>Account Settings</h1>
+          <p>Manage your profile and account preferences</p>
+        </div>
+
+        <!-- Profile Settings -->
+        <div class="settings-section">
+          <h2>Profile</h2>
+
+          <div class="settings-item">
+            <label for="nameInput">Full Name</label>
+            <input type="text" class="input" id="nameInput" placeholder="Your name" maxlength="50">
+            <button class="btn btn-primary" style="margin-top: var(--space-lg);" onclick="changeName()">Save Name</button>
+          </div>
+
+          <div class="settings-item" style="margin-top: var(--space-2xl);">
+            <label>Email Address</label>
+            <p style="color: var(--color-text-secondary); padding: var(--space-md); background: var(--color-bg-input); border-radius: var(--radius-md); margin: 0;" id="emailDisplay"></p>
+            <p class="help-text">Email cannot be changed. Contact support if needed.</p>
+          </div>
+
+          <div class="settings-item" style="margin-top: var(--space-2xl);">
+            <label>Member Since</label>
+            <p style="color: var(--color-text-secondary); padding: var(--space-md); background: var(--color-bg-input); border-radius: var(--radius-md); margin: 0;" id="joinDateDisplay"></p>
+          </div>
+        </div>
+
+        <!-- Password Settings -->
+        <div class="settings-section">
+          <h2>Security</h2>
+
+          <div class="settings-item">
+            <label for="oldPasswordInput">Current Password</label>
+            <input type="password" class="input" id="oldPasswordInput" placeholder="Enter your current password" autocomplete="current-password">
+          </div>
+
+          <div class="settings-item">
+            <label for="newPasswordInput">New Password</label>
+            <input type="password" class="input" id="newPasswordInput" placeholder="Enter new password (min. 8 characters)" autocomplete="new-password">
+            <p class="help-text">Must be at least 8 characters with uppercase, lowercase, and numbers.</p>
+          </div>
+
+          <div class="settings-item">
+            <label for="confirmPasswordInput">Confirm New Password</label>
+            <input type="password" class="input" id="confirmPasswordInput" placeholder="Confirm new password" autocomplete="new-password">
+          </div>
+
+          <button class="btn btn-primary" onclick="changePassword()">Update Password</button>
+        </div>
+
+        <!-- Data Management -->
+        <div class="settings-section">
+          <h2>Data</h2>
+
+          <div class="settings-item">
+            <label>Total Analyses</label>
+            <p style="color: var(--color-text-secondary); padding: var(--space-md); background: var(--color-bg-input); border-radius: var(--radius-md); margin: 0;" id="totalAnalysesDisplay">—</p>
+          </div>
+
+          <div class="settings-item" style="margin-top: var(--space-2xl);">
+            <button class="btn btn-secondary" onclick="deleteAllAnalyses()">Delete All Analyses</button>
+            <p class="help-text">This will permanently delete all your skin analysis records. This action cannot be undone.</p>
+          </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="danger-zone">
+          <h2>Danger Zone</h2>
+          <p>Permanently delete your account and all associated data. This action cannot be reversed.</p>
+          <div class="danger-buttons">
+            <button class="btn btn-danger" onclick="deleteAccount()">Delete My Account</button>
+            <a href="/analyze" class="btn btn-ghost">Cancel</a>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Mobile Tab Bar -->
+    <div class="tab-bar">
+      <div class="tab-bar-content">
+        <a href="/analyze" class="tab-bar-item" data-tab="analyze">
+
+          <span>Analyze</span>
+        </a>
+        <a href="/dashboard" class="tab-bar-item" data-tab="dashboard">
+
+          <span>Dashboard</span>
+        </a>
+        <a href="/settings" class="tab-bar-item active" data-tab="profile">
+
+          <span>Profile</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container"></div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/frontend/js/lib.js"></script>
+  <script>
+    let userData = null;
+
+    // Load user data
+    async function loadUserData() {
+      try {
+        const data = await Auth.getCurrentUser();
+        if (!data?.user) {
+          window.location.href = '/signin?next=/settings';
+          return;
+        }
+
+        userData = data.user;
+
+        // Populate UI
+        document.getElementById('userInitial').textContent = (userData.name || '?')[0].toUpperCase();
+        document.getElementById('userName').textContent = userData.name;
+        document.getElementById('userEmail').textContent = userData.email;
+        document.getElementById('nameInput').value = userData.name;
+        document.getElementById('emailDisplay').textContent = userData.email;
+        document.getElementById('joinDateDisplay').textContent = UI.formatDate(userData.created_at);
+
+        // Load total analyses count
+        const analysesData = await API.get('/api/analyses?limit=1', { showError: false });
+        document.getElementById('totalAnalysesDisplay').textContent = analysesData.total || '0';
+      } catch (error) {
+        toast.error('Failed to load settings');
+      }
+    }
+
+    // Change name
+    async function changeName() {
+      const newName = document.getElementById('nameInput').value.trim();
+
+      if (!newName || newName.length < 2) {
+        toast.error('Name must be at least 2 characters');
+        return;
+      }
+
+      try {
+        const response = await API.post('/api/auth/change-name', { name: newName });
+        if (response.success) {
+          userData = response.user;
+          toast.success('Name updated successfully');
+        }
+      } catch {
+        toast.error('Failed to update name');
+      }
+    }
+
+    // Change password
+    async function changePassword() {
+      const oldPassword = document.getElementById('oldPasswordInput').value;
+      const newPassword = document.getElementById('newPasswordInput').value;
+      const confirmPassword = document.getElementById('confirmPasswordInput').value;
+
+      if (!oldPassword || !newPassword || !confirmPassword) {
+        toast.error('Please fill in all password fields');
+        return;
+      }
+
+      if (newPassword !== confirmPassword) {
+        toast.error('New passwords do not match');
+        return;
+      }
+
+      if (newPassword.length < 8) {
+        toast.error('New password must be at least 8 characters');
+        return;
+      }
+
+      try {
+        await API.post('/api/auth/change-password', {
+          old_password: oldPassword,
+          new_password: newPassword
+        });
+        toast.success('Password updated successfully');
+        document.getElementById('oldPasswordInput').value = '';
+        document.getElementById('newPasswordInput').value = '';
+        document.getElementById('confirmPasswordInput').value = '';
+      } catch {
+        toast.error('Failed to update password');
+      }
+    }
+
+    // Delete all analyses
+    async function deleteAllAnalyses() {
+      modal.confirm(
+        'Are you sure you want to delete all your analyses? This cannot be undone.',
+        async () => {
+          try {
+            await API.delete('/api/analyses', { showError: false });
+            toast.success('All analyses deleted');
+            loadUserData();
+          } catch {
+            toast.error('Failed to delete analyses');
+          }
+        }
+      );
+    }
+
+    // Delete account
+    async function deleteAccount() {
+      modal.typeConfirm(
+        'Are you sure you want to delete your account? This will permanently delete your account and all associated data.',
+        'DELETE MY ACCOUNT',
+        async () => {
+          // Ask for password confirmation
+          const password = prompt('Enter your password to confirm account deletion:');
+          if (!password) return;
+
+          try {
+            await API.post('/api/auth/delete-account', { password });
+            toast.success('Account deleted. Redirecting...');
+            setTimeout(() => {
+              window.location.href = '/signin';
+            }, 1500);
+          } catch {
+            toast.error('Failed to delete account. Password may be incorrect.');
+          }
+        }
+      );
+    }
+
+    // User menu
+    document.getElementById('userBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('userDropdown').classList.toggle('show');
+    });
+
+    document.addEventListener('click', () => {
+      document.getElementById('userDropdown')?.classList.remove('show');
+    });
+
+
+
+    // Initialize
+    loadUserData();
+  </script>
+</body>
+</html>

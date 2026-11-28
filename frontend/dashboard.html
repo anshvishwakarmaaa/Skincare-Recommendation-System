@@ -4,44 +4,36 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>History Dashboard — ALSKINCARE AI</title>
-<meta name="description" content="View your skin analysis history, track trends, and monitor your skin health over time.">
+<meta name="description" content="Review your saved check-ins and compare model scores over time.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/frontend/css/tokens.css">
 <style>
   :root {
-    --bg-primary: #0a0a0f;
-    --bg-secondary: #111118;
-    --bg-card: #16161f;
-    --bg-card-hover: #1c1c28;
-    --bg-input: #1a1a24;
-    --border-color: #2a2a3a;
-    --border-hover: #3a3a52;
-    --border-accent: #5c6bc0;
-    --text-primary: #f0f0f5;
-    --text-secondary: #8888aa;
-    --text-muted: #55556a;
-    --accent-primary: #5c6bc0;
-    --accent-secondary: #7c4dff;
-    --accent-gradient: linear-gradient(135deg, #5c6bc0, #7c4dff);
-    --success: #43e97b;
-    --warning: #ffa726;
-    --danger: #ef5350;
-    --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 16px;
-    --radius-xl: 24px;
-    --shadow-sm: 0 1px 3px rgba(0,0,0,0.4);
-    --shadow-md: 0 4px 12px rgba(0,0,0,0.5);
-    --shadow-lg: 0 8px 32px rgba(0,0,0,0.6);
+    --bg-primary: var(--color-bg-primary);
+    --bg-secondary: var(--color-bg-secondary);
+    --bg-card: var(--color-bg-card);
+    --bg-card-hover: var(--color-bg-card-hover);
+    --bg-input: var(--color-bg-input);
+    --border-color: var(--color-border);
+    --border-hover: var(--color-border-hover);
+    --text-primary: var(--color-text-primary);
+    --text-secondary: var(--color-text-secondary);
+    --text-muted: var(--color-text-muted);
+    --accent-primary: var(--color-primary);
+    --accent-gradient: var(--gradient-primary);
+    --success: var(--color-success);
+    --warning: var(--color-warning);
+    --danger: var(--color-danger);
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html { scroll-behavior: smooth; }
 
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: "DM Sans", system-ui, sans-serif;
     background-color: var(--bg-primary);
     color: var(--text-primary);
     min-height: 100vh;
@@ -49,7 +41,7 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-family: "Instrument Serif", Georgia, serif;
     font-weight: 700;
     letter-spacing: -0.03em;
     line-height: 1.2;
@@ -76,7 +68,7 @@
     text-decoration: none; color: var(--text-primary);
   }
   .logo-grad {
-    background: linear-gradient(135deg, #f0f0f5 0%, #8888aa 100%);
+    background: linear-gradient(135deg, #24382f 0%, #4c5e54 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
   }
 
@@ -100,10 +92,10 @@
   .dropdown-divider { border: none; border-top: 1px solid var(--border-color); margin-bottom: 0.75rem; }
   .logout-btn {
     width: 100%; padding: 8px 12px; border-radius: var(--radius-sm); border: none;
-    background: rgba(239,83,80,0.1); color: var(--danger); cursor: pointer;
+    background: rgba(160, 51, 54,0.1); color: var(--danger); cursor: pointer;
     font-weight: 600; font-size: 0.85rem; text-align: left; transition: background 0.2s;
   }
-  .logout-btn:hover { background: rgba(239,83,80,0.2); }
+  .logout-btn:hover { background: rgba(160, 51, 54,0.2); }
 
   /* ── Page Layout ── */
   .page { max-width: 1200px; margin: 0 auto; padding: 2.5rem 2rem 4rem; }
@@ -163,13 +155,13 @@
     display: inline-block; padding: 4px 12px; border-radius: 999px;
     font-weight: 700; font-size: 0.85rem;
   }
-  .score-high { background: rgba(67,233,123,0.15); color: var(--success); border: 1px solid rgba(67,233,123,0.3); }
-  .score-mid  { background: rgba(255,167,38,0.15); color: var(--warning); border: 1px solid rgba(255,167,38,0.3); }
-  .score-low  { background: rgba(239,83,80,0.15);  color: var(--danger);  border: 1px solid rgba(239,83,80,0.3); }
+  .score-high { background: rgba(39, 97, 68,0.15); color: var(--success); border: 1px solid rgba(39, 97, 68,0.3); }
+  .score-mid  { background: rgba(165, 106, 34,0.15); color: var(--warning); border: 1px solid rgba(165, 106, 34,0.3); }
+  .score-low  { background: rgba(160, 51, 54,0.15);  color: var(--danger);  border: 1px solid rgba(160, 51, 54,0.3); }
   .cond-tag {
     display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem;
-    font-weight: 600; margin: 2px; background: rgba(92,107,192,0.12);
-    color: var(--accent-primary); border: 1px solid rgba(92,107,192,0.25);
+    font-weight: 600; margin: 2px; background: rgba(49, 87, 69,0.12);
+    color: var(--accent-primary); border: 1px solid rgba(49, 87, 69,0.25);
     text-transform: capitalize;
   }
   .skin-type-pill {
@@ -208,7 +200,7 @@
     border: 1px solid var(--border-color); background: var(--bg-card);
     color: var(--text-primary);
   }
-  .toast-error { background: rgba(239,83,80,.1); border-color: rgba(239,83,80,.3); color: var(--danger); }
+  .toast-error { background: rgba(160, 51, 54,.1); border-color: rgba(160, 51, 54,.3); color: var(--danger); }
   @keyframes toastIn { from{opacity:0;transform:translateX(40px)} to{opacity:1;transform:translateX(0)} }
 
   /* ── Responsive ── */
@@ -221,6 +213,22 @@
     .navbar { padding: 14px 16px; }
     .page { padding: 1.5rem 1rem 3rem; }
   }
+
+  h1, .auth-card h2 { font-weight: 400; }
+  .auth-card h2 { font-size: clamp(2.5rem, 6vw, 3.25rem); line-height: 1; }
+  .auth-logo a, .nav-logo { letter-spacing: .07em; }
+  .hero-grad, .logo-grad { color: var(--text-primary); background: none; -webkit-text-fill-color: currentColor; }
+  .page-header h1 { font-size: clamp(2.8rem, 6vw, 4.6rem); line-height: 1; }
+  .btn-primary { border-radius: 999px; }
+
+  .nav-logo { font-size: 1rem; }
+  .page { padding-inline: clamp(1rem, 4vw, 2rem); }
+  .card h3 { font-weight: 400; font-size: 1.65rem; }
+  .kpi-card { background: #edf1e8; }
+  .td-date a { color: var(--accent-primary); text-underline-offset: .2em; }
+  #trendCondition, .table-card nav button { padding: .4rem .7rem; border: 1px solid var(--border-color); border-radius: .6rem; background: var(--bg-input); color: var(--text-primary); font: inherit; }
+  .table-card nav { display: flex; align-items: center; gap: .75rem; margin-top: 1rem; }
+  .table-card nav button:disabled { opacity: .55; }
 </style>
 </head>
 <body>
@@ -230,8 +238,8 @@
 <!-- Navbar -->
 <nav class="navbar">
   <div class="nav-left">
-    <a href="/" class="back-link">← Back to Analyzer</a>
-    <a href="/dashboard" class="nav-logo">✨ <span class="logo-grad">ALSKINCARE AI</span></a>
+    <a href="/analyze" class="back-link">← New check-in</a>
+    <a href="/dashboard" class="nav-logo"><span class="logo-grad">ALSKINCARE AI</span></a>
   </div>
   <div class="user-menu" id="userMenu" style="display:none">
     <button class="user-btn" id="userBtn" onclick="toggleDropdown()" aria-haspopup="true" aria-expanded="false" aria-label="User menu">
@@ -241,7 +249,8 @@
       <div class="user-name" id="userName"></div>
       <div class="user-email" id="userEmail"></div>
       <hr class="dropdown-divider">
-      <button class="logout-btn" onclick="logout()">🚪 Sign Out</button>
+      <a class="logout-btn" href="/settings">Settings</a>
+      <button class="logout-btn" onclick="logout()">Sign Out</button>
     </div>
   </div>
 </nav>
@@ -249,7 +258,7 @@
 <!-- Main -->
 <main class="page">
   <div class="page-header">
-    <h1>📊 Skin Health Dashboard</h1>
+    <h1>Your skin check-ins.</h1>
     <p>Track your skin analysis history and monitor improvements over time</p>
   </div>
 
@@ -270,10 +279,10 @@
   <!-- Empty state -->
   <div id="emptyState" style="display:none">
     <div class="card empty-state">
-      <div class="empty-icon">🧴</div>
+
       <h2>No scans yet</h2>
       <p>Analyze your skin to start tracking your progress and seeing trends over time.</p>
-      <a href="/" class="btn-primary">🔬 Analyze My Skin</a>
+      <a href="/analyze" class="btn-primary">Analyze My Skin</a>
     </div>
   </div>
 
@@ -283,62 +292,66 @@
     <!-- KPI row -->
     <div class="kpi-row">
       <div class="card kpi-card">
-        <div class="kpi-icon">🔬</div>
+
         <div class="kpi-value" id="kpiTotal">—</div>
-        <div class="kpi-label">Total Scans</div>
+        <div class="kpi-label">Check-ins on this page</div>
       </div>
       <div class="card kpi-card">
-        <div class="kpi-icon">💯</div>
+
         <div class="kpi-value" id="kpiAvg">—</div>
-        <div class="kpi-label">Average Health Score</div>
+        <div class="kpi-label">Past week on this page</div>
       </div>
       <div class="card kpi-card">
-        <div class="kpi-icon">🧬</div>
+
         <div class="kpi-value" id="kpiLatest">—</div>
-        <div class="kpi-label">Latest Skin Type</div>
+        <div class="kpi-label">Latest estimate on this page</div>
       </div>
     </div>
 
     <!-- Charts row -->
     <div class="charts-row">
       <div class="card chart-card">
-        <h3>📈 Health Score Over Time</h3>
+        <h3>Model scores over time</h3>
+        <label for="trendCondition">Observation</label>
+        <select id="trendCondition"></select>
         <div class="chart-wrap"><canvas id="lineChart"></canvas></div>
       </div>
       <div class="card chart-card">
-        <h3>🧪 Average Condition Levels</h3>
+        <h3>Average model scores</h3>
         <div class="chart-wrap"><canvas id="barChart"></canvas></div>
       </div>
     </div>
 
     <!-- History table -->
     <div class="card table-card">
-      <h3>🗓️ Scan History</h3>
+      <h3>Scan History</h3>
       <table>
         <thead>
           <tr>
             <th>Date</th>
             <th>Skin Type</th>
-            <th>Health Score</th>
-            <th>Top Conditions</th>
+                        <th>Highest model scores</th>
           </tr>
         </thead>
         <tbody id="historyTableBody"></tbody>
       </table>
+      <nav aria-label="Check-in history pages">
+        <button type="button" id="previousPage" disabled>Previous</button>
+        <span id="historyPage" aria-live="polite"></span>
+        <button type="button" id="nextPage" disabled>Next</button>
+      </nav>
     </div>
 
   </div><!-- /dashContent -->
 </main>
 
 <script>
-  const API = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    ? 'http://localhost:5000'
-    : window.location.origin;
+  const API = window.location.origin;
 
   const CONDITIONS = ['acne','blackheads','dark spots','dryness','normal','oily','pores','wrinkles'];
-  const COND_ICONS = { acne:'🔴', blackheads:'⬛', 'dark spots':'🟤', dryness:'💧', normal:'✅', oily:'💦', pores:'🔵', wrinkles:'〰️' };
 
   let lineChart = null, barChart = null;
+  let historyPage = 1;
 
   // ── Toast ──────────────────────────────────────────────────────────────────
   function showToast(msg, type = 'success') {
@@ -359,8 +372,16 @@
     }
   });
   async function logout() {
-    try { await fetch(`${API}/api/auth/logout`, { method:'POST', credentials:'include' }); } catch(e) {}
-    window.location.href = '/signin';
+    try {
+      const tokenResponse = await fetch('/api/auth/csrf');
+      if (!tokenResponse.ok) throw new Error('Could not verify your session');
+      const { csrf_token } = await tokenResponse.json();
+      const response = await fetch('/api/auth/logout', { method: 'POST', headers: { 'X-CSRFToken': csrf_token } });
+      if (!response.ok) throw new Error('Could not sign out');
+      window.location.assign('/signin');
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
   }
 
   // ── Auth guard ─────────────────────────────────────────────────────────────
@@ -383,18 +404,25 @@
   }
 
   // ── Load history ───────────────────────────────────────────────────────────
-  async function loadHistory() {
+  document.getElementById('previousPage').addEventListener('click', () => loadHistory(historyPage - 1));
+  document.getElementById('nextPage').addEventListener('click', () => loadHistory(historyPage + 1));
+
+  async function loadHistory(page = 1) {
     try {
-      const r = await fetch(`${API}/api/history`, { credentials:'include' });
+      const r = await fetch(`${API}/api/analyses?page=${page}&limit=20`, { credentials:'include' });
       if (!r.ok) { showToast('Failed to load history', 'error'); hideSkeleton(); return; }
       const d = await r.json();
       hideSkeleton();
-      if (!d.history || d.history.length === 0) {
+      if (!d.analyses.length) {
         document.getElementById('emptyState').style.display = 'block';
         return;
       }
       document.getElementById('dashContent').style.display = 'block';
-      renderDashboard(d.history);
+      historyPage = d.page;
+      document.getElementById('historyPage').textContent = `Page ${d.page} of ${d.pages}`;
+      document.getElementById('previousPage').disabled = d.page <= 1;
+      document.getElementById('nextPage').disabled = d.page >= d.pages;
+      renderDashboard(d.analyses);
     } catch(e) {
       hideSkeleton();
       showToast('Cannot reach backend', 'error');
@@ -407,11 +435,11 @@
   function renderDashboard(history) {
     // KPIs
     const total = history.length;
-    const avg = Math.round(history.reduce((s, h) => s + (h.health_score || 0), 0) / total);
+    const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
     const latest = history[0];
 
     document.getElementById('kpiTotal').textContent = total;
-    document.getElementById('kpiAvg').textContent = avg + '/100';
+    document.getElementById('kpiAvg').textContent = history.filter(h => Date.parse(h.created_at) >= weekAgo).length;
     document.getElementById('kpiLatest').textContent = latest.skin_type || '—';
 
     // Line chart — health score over time (oldest first)
@@ -420,86 +448,91 @@
       const d = new Date(h.created_at);
       return d.toLocaleDateString('en-US', { month:'short', day:'numeric' });
     });
-    const scores = chronological.map(h => h.health_score || 0);
+    const select = document.getElementById('trendCondition');
+    if (!select.options.length) {
+      CONDITIONS.filter(name => name !== 'normal').forEach(name => select.add(new Option(name, name)));
+    }
+    select.onchange = () => renderDashboard(history);
+    const scores = chronological.map(h => (h.conditions?.[select.value] ?? 0) * 100);
+    if (typeof Chart !== 'undefined') {
 
-    if (lineChart) lineChart.destroy();
-    const lineCtx = document.getElementById('lineChart').getContext('2d');
-    lineChart = new Chart(lineCtx, {
-      type: 'line',
-      data: {
-        labels,
-        datasets: [{
-          data: scores,
-          borderColor: '#5c6bc0',
-          backgroundColor: 'rgba(92,107,192,0.12)',
-          borderWidth: 2.5,
-          pointBackgroundColor: scores.map(s => s >= 70 ? '#43e97b' : s >= 50 ? '#ffa726' : '#ef5350'),
-          pointRadius: 5,
-          tension: 0.35,
-          fill: true,
-        }]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { ticks: { color: '#8888aa', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
-          y: { min: 0, max: 100, ticks: { color: '#8888aa', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.06)' } }
+      if (lineChart) lineChart.destroy();
+      const lineCtx = document.getElementById('lineChart').getContext('2d');
+      lineChart = new Chart(lineCtx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            data: scores,
+            borderColor: '#315745',
+            backgroundColor: 'rgba(49, 87, 69,0.12)',
+            borderWidth: 2.5,
+            pointBackgroundColor: '#315745',
+            pointRadius: 5,
+            tension: 0.35,
+            fill: true,
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#4c5e54', font: { size: 11 } }, grid: { color: '#e2e7dd' } },
+            y: { min: 0, max: 100, ticks: { color: '#4c5e54', font: { size: 11 } }, grid: { color: '#e2e7dd' } }
+          }
         }
-      }
-    });
+      });
 
-    // Bar chart — average condition levels
-    const condAvgs = CONDITIONS.map(c => {
-      const vals = history.map(h => (h.conditions && h.conditions[c]) ? h.conditions[c] * 100 : 0);
-      return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
-    });
-    const barColors = condAvgs.map(v => v > 60 ? 'rgba(239,83,80,0.75)' : v > 35 ? 'rgba(255,167,38,0.75)' : 'rgba(92,107,192,0.75)');
+      // Bar chart — average condition levels
+      const condAvgs = CONDITIONS.map(c => {
+        const vals = history.map(h => (h.conditions && h.conditions[c]) ? h.conditions[c] * 100 : 0);
+        return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+      });
+      const barColors = condAvgs.map(v => v > 60 ? 'rgba(160, 51, 54,0.75)' : v > 35 ? 'rgba(165, 106, 34,0.75)' : 'rgba(49, 87, 69,0.75)');
 
-    if (barChart) barChart.destroy();
-    const barCtx = document.getElementById('barChart').getContext('2d');
-    barChart = new Chart(barCtx, {
-      type: 'bar',
-      data: {
-        labels: CONDITIONS.map(c => c.replace(/\b\w/g, l => l.toUpperCase())),
-        datasets: [{
-          data: condAvgs.map(v => v.toFixed(1)),
-          backgroundColor: barColors,
-          borderRadius: 6,
-          borderSkipped: false,
-        }]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.parsed.y.toFixed(1) + '%'} } },
-        scales: {
-          x: { ticks: { color: '#8888aa', font: { size: 10 } }, grid: { display: false } },
-          y: { min: 0, max: 100, ticks: { color: '#8888aa', font: { size: 11 }, callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+      if (barChart) barChart.destroy();
+      const barCtx = document.getElementById('barChart').getContext('2d');
+      barChart = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels: CONDITIONS.map(c => c.replace(/\b\w/g, l => l.toUpperCase())),
+          datasets: [{
+            data: condAvgs.map(v => v.toFixed(1)),
+            backgroundColor: barColors,
+            borderRadius: 6,
+            borderSkipped: false,
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.parsed.y.toFixed(1) + '%'} } },
+          scales: {
+            x: { ticks: { color: '#4c5e54', font: { size: 10 } }, grid: { display: false } },
+            y: { min: 0, max: 100, ticks: { color: '#4c5e54', font: { size: 11 }, callback: v => v + '%' }, grid: { color: '#e2e7dd' } }
+          }
         }
-      }
-    });
+      });
+
+    }
 
     // Table
     const tbody = document.getElementById('historyTableBody');
     tbody.innerHTML = '';
     history.forEach(h => {
       const date = new Date(h.created_at).toLocaleString('en-US', { month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' });
-      const score = h.health_score || 0;
-      const scoreCls = score >= 70 ? 'score-high' : score >= 50 ? 'score-mid' : 'score-low';
       const conds = h.conditions || {};
       const topConds = Object.entries(conds)
-        .filter(([k, v]) => k !== 'normal' && v > 0.4)
+        .filter(([k]) => k !== 'normal' && CONDITIONS.includes(k))
         .sort(([,a],[,b]) => b - a)
         .slice(0, 3)
-        .map(([k]) => `<span class="cond-tag">${COND_ICONS[k] || ''} ${k}</span>`)
+        .map(([k]) => `<span class="cond-tag">${k}</span>`)
         .join('');
 
       tbody.innerHTML += `
         <tr>
-          <td class="td-date">${date}</td>
+          <td class="td-date"><a href="/results?id=${encodeURIComponent(h.id)}">${date}</a></td>
           <td><span class="skin-type-pill">${h.skin_type || 'Unknown'}</span></td>
-          <td><span class="score-badge ${scoreCls}">${score}/100</span></td>
-          <td>${topConds || '<span style="color:var(--text-muted);font-size:0.8rem">None detected</span>'}</td>
+          <td>${topConds || '<span style="color:var(--text-muted);font-size:0.8rem">Unavailable</span>'}</td>
         </tr>`;
     });
   }

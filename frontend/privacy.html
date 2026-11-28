@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — ALSKINCARE AI</title>
+  <meta name="description" content="Privacy policy for ALSKINCARE AI. Learn how we handle your data.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/css/tokens.css">
+  <link rel="stylesheet" href="/frontend/css/components.css">
+  <link rel="stylesheet" href="/frontend/css/layout.css">
+  <style>
+    .content-container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .content-section {
+      margin-bottom: var(--space-3xl);
+    }
+
+    .content-section h2 {
+      margin-bottom: var(--space-lg);
+      color: var(--color-primary);
+    }
+
+    .content-section h3 {
+      margin-top: var(--space-2xl);
+      margin-bottom: var(--space-md);
+    }
+
+    .content-section p {
+      margin-bottom: var(--space-lg);
+      line-height: 1.8;
+      color: var(--color-text-secondary);
+    }
+
+    .content-section ul,
+    .content-section ol {
+      margin-left: var(--space-xl);
+      margin-bottom: var(--space-lg);
+    }
+
+    .content-section li {
+      margin-bottom: var(--space-md);
+      color: var(--color-text-secondary);
+    }
+
+    .highlight-box {
+      background: var(--color-bg-card);
+      border-left: 4px solid var(--color-primary);
+      padding: var(--space-lg) var(--space-xl);
+      margin: var(--space-xl) 0;
+      border-radius: var(--radius-md);
+    }
+
+    .disclaimer {
+      background: rgba(165, 106, 34, 0.08);
+      border: 1px solid rgba(165, 106, 34, 0.3);
+      padding: var(--space-lg) var(--space-xl);
+      border-radius: var(--radius-md);
+      margin-top: var(--space-2xl);
+    }
+
+    .last-updated {
+      color: var(--color-text-muted);
+      font-size: 0.9rem;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-content">
+        <a href="/" class="logo">ALSKINCARE</a>
+        <nav class="nav-links" id="siteNav" aria-label="Main navigation">
+          <a href="/analyze">Analyze</a>
+          <a href="/about">About</a>
+          <a href="/privacy" class="active">Privacy</a>
+        </nav>
+        <div class="header-right">
+          <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false" aria-controls="siteNav">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+          <div class="user-menu" id="userMenu" style="display: none;">
+            <button class="user-btn" id="userBtn" aria-haspopup="true" aria-expanded="false" aria-label="User menu">
+              <span id="userInitial">?</span>
+            </button>
+            <div class="user-dropdown" id="userDropdown">
+              <div class="user-dropdown-header">
+                <div class="user-name" id="userName"></div>
+                <div class="user-email" id="userEmail"></div>
+              </div>
+              <div class="user-dropdown-links">
+                <a href="/dashboard" class="user-dropdown-link">Dashboard</a>
+                <a href="/settings" class="user-dropdown-link">Settings</a>
+                <button class="user-dropdown-link user-dropdown-logout" onclick="Auth.logout()">Sign Out</button>
+              </div>
+            </div>
+          </div>
+          <a href="/signin" id="signInBtn" class="btn btn-secondary">Sign in</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main class="container">
+      <div class="page content-container">
+        <div class="page-header">
+          <h1>Privacy Policy</h1>
+          <p class="last-updated">Last Updated: November 2026</p>
+        </div>
+
+        <div class="content-section">
+          <h2>Our Commitment to Your Privacy</h2>
+          <p>
+            ALSKINCARE AI ("we," "us," "our") is committed to protecting your privacy. This Privacy Policy explains how we collect,
+            use, disclose, and safeguard your information when you use our skin analysis application.
+          </p>
+          <p>
+            <strong>Note:</strong> This is a draft policy. Please review carefully and provide feedback.
+          </p>
+        </div>
+
+        <div class="content-section">
+          <h2>What Data We Collect</h2>
+
+          <h3>Images You Upload</h3>
+          <ul>
+            <li><strong>Temporary Storage:</strong> When you upload a photo for skin analysis, it is processed on our servers to generate results.</li>
+            <li><strong>No Permanent Storage:</strong> Your uploaded photo is <strong>NOT stored</strong> on our servers after analysis is complete.</li>
+            <li><strong>Automatic Deletion:</strong> Images are deleted immediately after analysis, within minutes.</li>
+          </ul>
+
+          <h3>Analysis Results</h3>
+          <ul>
+            <li>When you are logged in, check-in results (model scores and estimated skin type) and any routine notes you choose to enter are saved to your account.</li>
+            <li>Results are stored in our database and associated with your user account.</li>
+            <li>You can delete an individual check-in from its results page or remove all check-ins from Settings.</li>
+          </ul>
+
+          <h3>Account Information</h3>
+          <ul>
+            <li>When you create an account, we collect:
+              <ul>
+                <li>Full name</li>
+                <li>Email address</li>
+                <li>Password (hashed and encrypted)</li>
+                <li>Account creation date</li>
+              </ul>
+            </li>
+          </ul>
+
+          <h3>Usage Data</h3>
+          <ul>
+            <li>We may log basic usage data such as:
+              <ul>
+                <li>Timestamp of analyses</li>
+                <li>Browser/device information</li>
+                <li>Error logs (for debugging)</li>
+              </ul>
+            </li>
+            <li>This data helps us improve the service and fix bugs.</li>
+          </ul>
+        </div>
+
+        <div class="content-section">
+          <h2>What We Do NOT Do</h2>
+          <ul>
+            <li>We do <strong>NOT store your uploaded photos</strong> permanently.</li>
+            <li>We do <strong>not sell your data</strong>. Skincare chat uses the app’s local knowledge base.</li>
+            <li>We do <strong>NOT use your photos for training AI models</strong> without explicit consent.</li>
+            <li>We do <strong>NOT track you across other websites</strong>.</li>
+            <li>We do <strong>NOT share results with dermatologists or medical professionals</strong> unless you explicitly request it.</li>
+          </ul>
+        </div>
+
+        <div class="content-section">
+          <h2>How We Protect Your Data</h2>
+          <ul>
+            <li><strong>Encryption:</strong> All data transmitted between your device and our servers uses HTTPS encryption.</li>
+            <li><strong>Secure Storage:</strong> Passwords are hashed using industry-standard scrypt algorithm.</li>
+            <li><strong>Session Management:</strong> Sessions are protected with secure, HTTP-only cookies.</li>
+            <li><strong>CSRF Protection:</strong> All state-changing operations are protected against Cross-Site Request Forgery.</li>
+            <li><strong>Rate Limiting:</strong> Authentication endpoints are rate-limited to prevent brute-force attacks.</li>
+            <li><strong>No Backups of Photos:</strong> Uploaded photos are not backed up to long-term storage.</li>
+          </ul>
+        </div>
+
+        <div class="content-section">
+          <h2>Data Deletion & Retention</h2>
+          <p>You have full control over your data:</p>
+          <ul>
+            <li><strong>Delete Individual Results:</strong> You can delete a check-in from its results page.</li>
+            <li><strong>Delete All Results:</strong> Delete all analyses at once from your settings.</li>
+            <li><strong>Delete Account:</strong> Permanently delete your account and all associated data. This action cannot be reversed.</li>
+          </ul>
+          <p>
+            When you delete your account, we will:
+          </p>
+          <ul>
+            <li>Permanently remove your user profile</li>
+            <li>Permanently remove all analysis results associated with your account</li>
+            <li>Delete your email and encrypted password</li>
+          </ul>
+        </div>
+
+        <div class="content-section">
+          <h2>Medical Disclaimer</h2>
+          <div class="disclaimer">
+            <strong>IMPORTANT:</strong> The skin analysis provided by ALSKINCARE AI is <strong>NOT</strong> a medical diagnosis or professional medical advice.
+            Results are generated by an AI model trained on publicly available skin condition data and should only be used as a <strong>general screening tool</strong>.
+            <br><br>
+            For any skin concerns, please consult a licensed dermatologist or medical professional. Do not rely on our results for medical decisions.
+          </div>
+        </div>
+
+        <div class="content-section">
+          <h2>API & Third-Party Services</h2>
+          <ul>
+            <li><strong>Skincare chat:</strong> Questions and recent chat messages are processed by this app to look up local skincare guides.</li>
+            <li><strong>Google Fonts:</strong> We use Google Fonts for typography. See <a href="https://policies.google.com/privacy" target="_blank">Google's privacy policy</a>.</li>
+            <li><strong>Chart.js:</strong> Visualization library loaded from CDN. Does not collect personal data.</li>
+          </ul>
+        </div>
+
+        <div class="content-section">
+          <h2>Contact Us</h2>
+          <p>
+            If you have questions about this privacy policy or how we handle your data, please contact us at:
+          </p>
+          <p style="font-weight: 600;">
+            privacy@alskincare.ai
+          </p>
+        </div>
+
+        <div class="highlight-box">
+          <p style="margin: 0;">
+            <strong>Your privacy is important to us.</strong> If you have concerns about how we handle your data, please don't hesitate to reach out.
+            We're committed to being transparent and responsive to your questions.
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Mobile Tab Bar -->
+    <div class="tab-bar">
+      <div class="tab-bar-content">
+        <a href="/analyze" class="tab-bar-item" data-tab="analyze">
+
+          <span>Analyze</span>
+        </a>
+        <a href="/dashboard" class="tab-bar-item" id="dashboardTab" data-tab="dashboard" style="display: none;">
+
+          <span>Dashboard</span>
+        </a>
+        <button class="tab-bar-item" id="profileBtn" data-tab="profile" style="display: none;" onclick="window.location.href='/settings'">
+
+          <span>Profile</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container"></div>
+  </div>
+
+  <script src="/frontend/js/lib.js"></script>
+  <script>
+    // Check auth and update UI
+    Auth.getCurrentUser().then(data => {
+      if (data?.user) {
+        document.getElementById('userMenu').style.display = 'flex';
+        document.getElementById('signInBtn').style.display = 'none';
+        document.getElementById('userInitial').textContent = (data.user.name || '?')[0].toUpperCase();
+        document.getElementById('userName').textContent = data.user.name;
+        document.getElementById('userEmail').textContent = data.user.email;
+        document.getElementById('dashboardTab').style.display = 'flex';
+        document.getElementById('profileBtn').style.display = 'flex';
+      } else {
+        document.getElementById('signInBtn').style.display = 'inline-flex';
+      }
+    });
+
+    // User menu
+    document.getElementById('userBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('userDropdown').classList.toggle('show');
+    });
+
+    document.addEventListener('click', () => {
+      document.getElementById('userDropdown')?.classList.remove('show');
+    });
+
+  </script>
+</body>
+</html>

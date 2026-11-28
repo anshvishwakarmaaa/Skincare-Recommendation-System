@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Start a check-in — ALSKINCARE</title>
+  <meta name="description" content="Upload or take a photo for a private skincare check-in.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/css/tokens.css">
+  <link rel="stylesheet" href="/frontend/css/components.css">
+  <link rel="stylesheet" href="/frontend/css/layout.css">
+  <link rel="stylesheet" href="/frontend/css/check-in.css">
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-content">
+        <a href="/" class="logo">ALSKINCARE</a>
+        <nav class="nav-links" id="siteNav" aria-label="Main navigation">
+          <a href="/analyze" class="active">Analyze</a>
+          <a href="/about">About</a>
+          <a href="/privacy">Privacy</a>
+        </nav>
+        <div class="header-right">
+          <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false" aria-controls="siteNav">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+          <div class="user-menu" id="userMenu" style="display: none;">
+            <button class="user-btn" id="userBtn" aria-haspopup="true" aria-expanded="false" aria-label="User menu">
+              <span id="userInitial">?</span>
+            </button>
+            <div class="user-dropdown" id="userDropdown">
+              <div class="user-dropdown-header">
+                <div class="user-name" id="userName"></div>
+                <div class="user-email" id="userEmail"></div>
+              </div>
+              <div class="user-dropdown-links">
+                <a href="/dashboard" class="user-dropdown-link">Dashboard</a>
+                <a href="/settings" class="user-dropdown-link">Settings</a>
+                <button class="user-dropdown-link user-dropdown-logout" onclick="Auth.logout()">Sign Out</button>
+              </div>
+            </div>
+          </div>
+          <a href="/signin?next=/analyze" id="signInBtn" class="btn btn-secondary">Sign in</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main class="check-in">
+      <header class="check-in-heading">
+        <a class="back-home" href="/">← Home</a>
+        <h1>Start a check-in.</h1>
+        <p>Add a photo to see visible skin patterns and log your routine.</p>
+      </header>
+
+      <div class="check-in-grid">
+        <section class="check-in-card photo-card" aria-labelledby="photo-title">
+          <h2 id="photo-title">Add your photo</h2>
+          <div class="upload-tabs" role="group" aria-label="Photo source">
+            <button type="button" class="upload-tab active" data-tab="upload" aria-pressed="true" onclick="switchUploadTab('upload')">Upload photo</button>
+            <button type="button" class="upload-tab" data-tab="camera" aria-pressed="false" onclick="switchUploadTab('camera')">Use camera</button>
+          </div>
+
+          <div class="upload-content active" id="upload-content">
+            <div class="upload-zone" id="uploadZone">
+              <span class="upload-mark" aria-hidden="true">↑</span>
+              <p><strong>Drop a photo here</strong></p>
+              <p class="file-hint">JPG, PNG or WebP · Up to 10 MB</p>
+              <button class="btn btn-primary" type="button" onclick="document.getElementById('fileInput').click()">Browse files</button>
+              <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" hidden>
+            </div>
+          </div>
+
+          <div class="upload-content" id="camera-content">
+            <div class="camera-container">
+              <video id="cameraVideo" aria-label="Camera preview" autoplay muted playsinline></video>
+              <div class="camera-actions">
+                <button class="btn btn-primary" id="startCameraBtn" onclick="startCamera()">Start camera</button>
+                <button class="btn btn-secondary" id="stopCameraBtn" style="display:none" onclick="stopCamera()">Stop camera</button>
+                <button class="btn btn-primary" id="captureBtn" style="display:none" onclick="capturePhoto()">Capture photo</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview-container" id="previewContainer">
+            <img id="previewImage" class="preview-image" alt="Your selected check-in photo">
+            <button class="btn btn-secondary" onclick="retakePhoto()">Change photo</button>
+          </div>
+        </section>
+
+        <aside class="check-in-card photo-tips" aria-labelledby="tips-title">
+          <h2 id="tips-title">Take a clear photo</h2>
+          <ul>
+            <li><strong>Use even light.</strong> Face a window and avoid heavy shadows.</li>
+            <li><strong>Center your face.</strong> Keep the camera steady and at eye level.</li>
+            <li><strong>Skip filters.</strong> Use an unedited image and similar lighting each time.</li>
+          </ul>
+          <a href="/privacy">How we handle your photo →</a>
+        </aside>
+
+        <section class="check-in-card privacy-consent" id="privacyConsent" aria-labelledby="consent-title">
+          <h2 id="consent-title">Review and continue</h2>
+          <p>We discard your photo after processing and save the results to your account.</p>
+          <p id="signInHint" hidden><a href="/signin?next=/analyze">Sign in</a> before selecting your photo to save your check-in.</p>
+          <div class="consent-checks">
+            <label><input type="checkbox" id="consentPhoto"> <span>I agree to have my photo processed for this check-in.</span></label>
+            <label><input type="checkbox" id="consentMedical"> <span>I understand these observations are for personal tracking and that a dermatologist can assess medical concerns.</span></label>
+          </div>
+          <button class="btn btn-primary" id="analyzeBtn" disabled onclick="analyzeImage()">Analyze photo <span aria-hidden="true">→</span></button>
+          <p class="analysis-status" id="analysisStatus" role="status">Add a photo and confirm both statements to continue.</p>
+        </section>
+      </div>
+    </main>
+
+    <!-- Mobile Tab Bar -->
+    <div class="tab-bar">
+      <div class="tab-bar-content">
+        <a href="/analyze" class="tab-bar-item active" data-tab="analyze">
+
+          <span>Analyze</span>
+        </a>
+        <a href="/dashboard" class="tab-bar-item" id="dashboardTab" data-tab="dashboard" style="display: none;">
+
+          <span>Dashboard</span>
+        </a>
+        <button class="tab-bar-item" id="profileBtn" data-tab="profile" style="display: none;" onclick="window.location.href='/settings'">
+
+          <span>Profile</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container"></div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/frontend/js/lib.js"></script>
+  <script>
+    let selectedImage = null;
+    let cameraStream = null;
+
+    // Check auth and update UI
+    Auth.getCurrentUser().then(data => {
+      if (data?.user) {
+        document.getElementById('userMenu').style.display = 'flex';
+        document.getElementById('signInBtn').style.display = 'none';
+        document.getElementById('userInitial').textContent = (data.user.name || '?')[0].toUpperCase();
+        document.getElementById('userName').textContent = data.user.name;
+        document.getElementById('userEmail').textContent = data.user.email;
+        document.getElementById('dashboardTab').style.display = 'flex';
+        document.getElementById('profileBtn').style.display = 'flex';
+      } else {
+        document.getElementById('signInBtn').style.display = 'inline-flex';
+        document.getElementById('signInHint').hidden = false;
+      }
+    });
+
+    function switchUploadTab(tab) {
+      document.querySelectorAll('.upload-tab').forEach(button => {
+        const active = button.dataset.tab === tab;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      document.querySelectorAll('.upload-content').forEach(panel => {
+        panel.classList.toggle('active', panel.id === tab + '-content');
+      });
+      if (tab !== 'camera') stopCamera();
+    }
+
+    // File upload
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('fileInput');
+
+    uploadZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadZone.classList.add('dragover');
+    });
+
+    uploadZone.addEventListener('dragleave', () => {
+      uploadZone.classList.remove('dragover');
+    });
+
+    uploadZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadZone.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        handleFileSelect(files[0]);
+      }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleFileSelect(e.target.files[0]);
+      }
+    });
+
+    function handleFileSelect(file) {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        toast.error('Choose a JPG, PNG or WebP photo');
+        return;
+      }
+
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error('File is too large. Maximum size is 10MB');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        selectedImage = e.target.result;
+        showPreview(selectedImage);
+      };
+      reader.onerror = () => toast.error('Could not read this photo. Choose another file.');
+      reader.readAsDataURL(file);
+    }
+
+    // Camera functions
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
+        if (!document.getElementById('camera-content').classList.contains('active') || selectedImage) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+        stopCamera();
+        cameraStream = stream;
+        document.getElementById('cameraVideo').srcObject = cameraStream;
+        document.getElementById('startCameraBtn').style.display = 'none';
+        document.getElementById('stopCameraBtn').style.display = 'inline-flex';
+        document.getElementById('captureBtn').style.display = 'block';
+      } catch (error) {
+        if (error.name === 'NotAllowedError') {
+          toast.error('Camera permission denied. Please enable camera access in your browser settings.');
+        } else if (error.name === 'NotFoundError') {
+          toast.error('No camera found on this device.');
+        } else {
+          toast.error('Could not access camera: ' + error.message);
+        }
+      }
+    }
+
+    function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+      }
+      document.getElementById('cameraVideo').srcObject = null;
+      document.getElementById('startCameraBtn').style.display = 'inline-flex';
+      document.getElementById('stopCameraBtn').style.display = 'none';
+      document.getElementById('captureBtn').style.display = 'none';
+    }
+
+    function capturePhoto() {
+      const video = document.getElementById('cameraVideo');
+      if (!video.videoWidth || !video.videoHeight) {
+        toast.error('Wait for the camera preview, then try again.');
+        return;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      selectedImage = canvas.toDataURL('image/jpeg', 0.95);
+      stopCamera();
+      showPreview(selectedImage);
+    }
+
+    function showPreview(imageSrc) {
+      document.getElementById('previewImage').src = imageSrc;
+      document.getElementById('previewContainer').classList.add('show');
+      document.querySelector('.photo-card').classList.add('has-preview');
+      updateAnalyzeBtn();
+    }
+
+    function retakePhoto() {
+      selectedImage = null;
+      document.getElementById('previewContainer').classList.remove('show');
+      document.getElementById('fileInput').value = '';
+      document.querySelector('.photo-card').classList.remove('has-preview');
+      document.getElementById('previewImage').removeAttribute('src');
+      updateAnalyzeBtn();
+      document.querySelector('.upload-tab.active').focus();
+    }
+
+    // Consent checkbox handling
+    document.getElementById('consentPhoto').addEventListener('change', updateAnalyzeBtn);
+    document.getElementById('consentMedical').addEventListener('change', updateAnalyzeBtn);
+
+    function updateAnalyzeBtn() {
+      const consentPhoto = document.getElementById('consentPhoto').checked;
+      const consentMedical = document.getElementById('consentMedical').checked;
+      const hasImage = selectedImage !== null;
+      const ready = consentPhoto && consentMedical && hasImage;
+      document.getElementById('analyzeBtn').disabled = !ready;
+      document.getElementById('analysisStatus').textContent = ready
+        ? 'Ready to analyze.'
+        : hasImage ? 'Confirm both statements to continue.' : 'Add a photo to continue.';
+    }
+
+    // Analyze image
+    async function analyzeImage() {
+      if (!selectedImage) {
+        toast.error('Please select a photo first');
+        return;
+      }
+
+      if (!document.getElementById('consentPhoto').checked || !document.getElementById('consentMedical').checked) {
+        toast.error('Please accept the privacy terms and consent');
+        return;
+      }
+
+      const button = document.getElementById('analyzeBtn');
+      if (button.disabled) return;
+      button.disabled = true;
+      if (!await Auth.requireAuth()) {
+        updateAnalyzeBtn();
+        return;
+      }
+      try {
+        UI.showLoadingOverlay(['Uploading', 'Analyzing', 'Saving check-in']);
+        const blob = await (await fetch(selectedImage)).blob();
+        const formData = new FormData();
+        formData.append('image', blob, 'photo.jpg');
+        const result = await API.post('/api/analyze', formData, { showError: false });
+        window.location.assign('/results?id=' + encodeURIComponent(result.id));
+      } catch (error) {
+        UI.hideLoadingOverlay();
+        updateAnalyzeBtn();
+        toast.error(error.message);
+      }
+    }
+
+    // User menu
+    document.getElementById('userBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('userDropdown').classList.toggle('show');
+    });
+
+    document.addEventListener('click', () => {
+      document.getElementById('userDropdown')?.classList.remove('show');
+    });
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Results — ALSKINCARE AI</title>
+  <meta name="description" content="Your personalized skin analysis results and AI-generated skincare routine.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/frontend/css/tokens.css">
+  <link rel="stylesheet" href="/frontend/css/components.css">
+  <link rel="stylesheet" href="/frontend/css/layout.css">
+  <style>
+    .results-container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    /* Medical Disclaimer */
+    .medical-disclaimer {
+      background: rgba(165, 106, 34, 0.08);
+      border: 1px solid rgba(165, 106, 34, 0.3);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg) var(--space-xl);
+      margin-bottom: var(--space-2xl);
+      font-size: 0.9rem;
+    }
+
+    .medical-disclaimer strong {
+      color: var(--color-warning);
+    }
+
+    /* Two-column layout */
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-2xl);
+      margin-bottom: var(--space-2xl);
+    }
+
+    @media (max-width: 900px) {
+      .results-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Conditions Grid */
+    .conditions-section {
+      grid-column: 1 / -1;
+    }
+
+    .conditions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: var(--space-lg);
+      margin-bottom: var(--space-2xl);
+    }
+
+    .condition-card {
+      background: var(--color-bg-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      transition: all var(--transition-base);
+    }
+
+    .condition-card:hover {
+      border-color: var(--color-border-hover);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+
+    .condition-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .condition-name {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .condition-status {
+      font-size: var(--text-caption-size);
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      font-weight: 600;
+      margin-left: auto;
+    }
+
+    .condition-detected {
+      background: rgba(39, 97, 68, 0.15);
+      color: var(--color-success);
+      border: 1px solid rgba(39, 97, 68, 0.3);
+    }
+
+    .condition-uncertain {
+      background: rgba(165, 106, 34, 0.15);
+      color: var(--color-warning);
+      border: 1px solid rgba(165, 106, 34, 0.3);
+    }
+
+    .condition-not-detected {
+      background: var(--color-bg-secondary);
+      color: var(--color-text-muted);
+      border: 1px solid rgba(89, 104, 95, 0.3);
+    }
+
+    .condition-bar {
+      height: 6px;
+      background: var(--color-border);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+      margin-bottom: var(--space-md);
+    }
+
+    .condition-bar-fill {
+      height: 100%;
+      border-radius: var(--radius-full);
+      background: var(--gradient-primary);
+      width: 0%;
+      animation: fillBar 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    @keyframes fillBar {
+      from {
+        width: 0%;
+      }
+      to {
+        width: var(--fill-width);
+      }
+    }
+
+    .condition-score {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+    }
+
+    .condition-score-value {
+      font-weight: 700;
+      color: var(--color-text-primary);
+    }
+
+    /* Radar Chart */
+    .radar-section {
+      background: var(--color-bg-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-xl);
+    }
+
+    .radar-section h3 {
+      margin-bottom: var(--space-xl);
+    }
+
+    .radar-wrap {
+      position: relative;
+      height: 350px;
+    }
+
+    /* Routine Section */
+    .routine-section {
+      background: var(--color-bg-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-xl);
+    }
+
+    .routine-tabs {
+      display: flex;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xl);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .routine-tab {
+      padding: var(--space-md) var(--space-lg);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--color-text-secondary);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition-base);
+    }
+
+    .routine-tab:hover {
+      color: var(--color-text-primary);
+    }
+
+    .routine-tab.active {
+      color: var(--color-primary);
+      border-bottom-color: var(--color-primary);
+    }
+
+    .routine-content {
+      display: none;
+    }
+
+    .routine-content.active {
+      display: block;
+      animation: fadeIn var(--transition-base);
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .routine-step {
+      display: flex;
+      gap: var(--space-lg);
+      margin-bottom: var(--space-lg);
+      padding: var(--space-lg);
+      background: var(--color-bg-input);
+      border-radius: var(--radius-md);
+    }
+
+    .routine-step-number {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--color-primary);
+      color: #fff;
+      border-radius: 50%;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .routine-step-content h4 {
+      margin: 0 0 var(--space-xs) 0;
+      font-size: 0.95rem;
+    }
+
+    .routine-step-content p {
+      margin: 0;
+      color: var(--color-text-secondary);
+      font-size: 0.9rem;
+    }
+
+    /* Chat Section */
+    .chat-section {
+      grid-column: 1 / -1;
+      background: var(--color-bg-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-xl);
+      margin-bottom: var(--space-2xl);
+    }
+
+    .chat-messages {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      max-height: 400px;
+      overflow-y: auto;
+      margin-bottom: var(--space-lg);
+      padding-bottom: var(--space-lg);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .chat-message {
+      display: flex;
+      gap: var(--space-md);
+      animation: slideIn var(--transition-base);
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .chat-message.bot .message-bubble {
+      background: var(--color-primary);
+      color: #fff;
+    }
+
+    .chat-message.user {
+      justify-content: flex-end;
+    }
+
+    .chat-message.user .message-bubble {
+      background: var(--color-bg-input);
+      color: var(--color-text-primary);
+      border: 1px solid var(--color-border);
+    }
+
+    .message-bubble {
+      padding: var(--space-lg) var(--space-xl);
+      border-radius: var(--radius-lg);
+      max-width: 80%;
+      word-wrap: break-word;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .chat-input-area {
+      display: flex;
+      gap: var(--space-sm);
+    }
+
+    .chat-input {
+      flex: 1;
+    }
+
+    /* Action Buttons */
+    #deleteCheckIn[hidden] { display: none; }
+
+    .results-actions {
+      display: flex;
+      gap: var(--space-lg);
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: var(--space-3xl);
+      padding-top: var(--space-2xl);
+      border-top: 1px solid var(--color-border);
+    }
+
+    @media (max-width: 640px) {
+      .results-grid {
+        gap: var(--space-lg);
+      }
+
+      .conditions-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .radar-wrap {
+        height: 300px;
+      }
+
+      .message-bubble {
+        max-width: 95%;
+      }
+
+      .results-actions {
+        flex-direction: column;
+      }
+
+      .results-actions .btn {
+        width: 100%;
+      }
+    }
+
+    .page-header .back-home { display: inline-block; margin-top: .55rem; font-weight: 600; }
+    .condition-card { background: var(--color-bg-card); }
+    .condition-header { flex-wrap: wrap; gap: .5rem; }
+    .results-grid > * { min-width: 0; }
+    .results-grid h3, .conditions-section h2 { font-weight: 400; font-size: 2rem; }
+    #routineNoteForm { margin-top: 1rem; }
+    #routineNote { display: block; width: 100%; margin-block: .4rem .75rem; padding: .75rem; border: 1px solid var(--color-border); border-radius: .75rem; background: var(--color-bg-input); color: var(--color-text-primary); font: inherit; resize: vertical; }
+    .chat-mode { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin: .75rem 0; }
+    .chat-mode select { width: auto; }
+    .chat-reply-label { display: block; margin-bottom: .25rem; font-size: .8rem; }
+    .chat-sources {
+      display: grid;
+      gap: .25rem;
+      margin-top: .65rem;
+      padding-top: .55rem;
+      border-top: 1px solid var(--color-border);
+      font-size: .85rem;
+    }
+    .chat-sources a { text-decoration: underline; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-content">
+        <a href="/" class="logo">ALSKINCARE</a>
+        <nav class="nav-links" id="siteNav" aria-label="Main navigation">
+          <a href="/analyze">Analyze</a>
+          <a href="/about">About</a>
+          <a href="/privacy">Privacy</a>
+        </nav>
+        <div class="header-right">
+          <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false" aria-controls="siteNav">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+          <div class="user-menu" id="userMenu" style="display: none;">
+            <button class="user-btn" id="userBtn" aria-haspopup="true" aria-expanded="false" aria-label="User menu">
+              <span id="userInitial">?</span>
+            </button>
+            <div class="user-dropdown" id="userDropdown">
+              <div class="user-dropdown-header">
+                <div class="user-name" id="userName"></div>
+                <div class="user-email" id="userEmail"></div>
+              </div>
+              <div class="user-dropdown-links">
+                <a href="/dashboard" class="user-dropdown-link">Dashboard</a>
+                <a href="/settings" class="user-dropdown-link">Settings</a>
+                <button class="user-dropdown-link user-dropdown-logout" onclick="Auth.logout()">Sign Out</button>
+              </div>
+            </div>
+          </div>
+          <a href="/signin" id="signInBtn" class="btn btn-secondary">Sign in</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main class="container">
+      <div class="page results-container">
+        <div class="page-header">
+          <h1>Your skin check-in.</h1>
+          <a href="/dashboard" class="back-home">← Check-in history</a>
+          <p id="resultDate" role="status">Loading check-in…</p>
+        </div>
+
+        <!-- Medical Disclaimer -->
+        <div class="medical-disclaimer">
+          Model scores describe visible patterns in this photo. Lighting and camera settings can affect them. Consult a dermatologist for medical concerns.
+        </div>
+
+        <!-- Conditions -->
+        <div class="conditions-section">
+          <h2 style="margin-bottom: var(--space-xl);">Photo observations</h2>
+          <div class="conditions-grid" id="conditionsGrid"></div>
+        </div>
+
+        <!-- Radar Chart & Routine (Two column) -->
+        <div class="results-grid">
+          <!-- Radar -->
+          <div class="radar-section">
+            <h3>Condition Profile</h3>
+            <div class="radar-wrap">
+              <canvas id="radarChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Routine -->
+          <div class="routine-section">
+            <h3>Starter skincare routine</h3>
+            <div class="routine-tabs">
+              <button class="routine-tab active" data-routine="morning" onclick="switchRoutine('morning')">Morning</button>
+              <button class="routine-tab" data-routine="evening" onclick="switchRoutine('evening')">Evening</button>
+            </div>
+            <div class="routine-content active" id="morning-content"></div>
+            <div class="routine-content" id="evening-content"></div>
+            <form id="routineNoteForm" hidden>
+              <label for="routineNote">What did you change in your routine?</label>
+              <textarea id="routineNote" maxlength="500" rows="3" class="form-input"></textarea>
+              <button type="submit" class="btn btn-primary">Save routine note</button>
+            </form>
+          </div>
+
+          <!-- Chat -->
+          <div class="chat-section">
+            <h3>Chat with ALSKINCARE</h3>
+            <p>Ask a question. Auto uses skincare guides when relevant and the local model for general chat.</p>
+            <label class="chat-mode" for="chatMode">Chat mode
+              <select id="chatMode" class="input">
+                <option value="auto">Auto</option>
+                <option value="skincare">Skincare guides</option>
+                <option value="general">General chat</option>
+              </select>
+            </label>
+            <div class="chat-messages" id="chatMessages" role="log" aria-label="Chat messages"></div>
+            <div class="chat-input-area">
+              <input
+                type="text"
+                class="input chat-input"
+                id="chatInput"
+                placeholder="Ask a question..."
+                maxlength="1000"
+                autocomplete="off"
+              />
+              <button class="btn btn-primary" onclick="sendChatMessage()" aria-label="Send message">→</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="results-actions">
+          <a class="btn btn-primary" href="/dashboard">View check-in history</a>
+          <button class="btn btn-secondary" onclick="exportPDF()">Export PDF</button>
+          <a href="/analyze" class="btn btn-ghost">New check-in</a>
+          <button class="btn btn-ghost" id="deleteCheckIn" hidden>Delete check-in</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Mobile Tab Bar -->
+    <div class="tab-bar">
+      <div class="tab-bar-content">
+        <a href="/analyze" class="tab-bar-item" data-tab="analyze">
+
+          <span>Analyze</span>
+        </a>
+        <a href="/dashboard" class="tab-bar-item" id="dashboardTab" data-tab="dashboard" style="display: none;">
+
+          <span>Dashboard</span>
+        </a>
+        <button class="tab-bar-item" id="profileBtn" data-tab="profile" style="display: none;" onclick="window.location.href='/settings'">
+
+          <span>Profile</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container"></div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/frontend/js/lib.js"></script>
+  <script>
+    let analysisData = null;
+    let radarChart = null;
+
+    async function loadAnalysis() {
+      const id = new URLSearchParams(window.location.search).get('id');
+      if (!id) {
+        window.location.replace('/dashboard');
+        return;
+      }
+      if (!await Auth.requireAuth()) return;
+      try {
+        const result = await API.get('/api/analyses/' + encodeURIComponent(id), { showError: false });
+        analysisData = result.analysis;
+        document.getElementById('routineNote').value = analysisData.routine_note;
+        document.getElementById('routineNoteForm').hidden = false;
+        document.getElementById('deleteCheckIn').hidden = false;
+        renderResults();
+      } catch (error) {
+        document.getElementById('resultDate').textContent = error.message;
+      }
+    }
+
+    document.getElementById('routineNoteForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = event.currentTarget.querySelector('button');
+      button.disabled = true;
+      try {
+        await API.fetch('/api/analyses/' + encodeURIComponent(analysisData.id) + '/routine', {
+          method: 'PUT',
+          body: { note: document.getElementById('routineNote').value },
+          showError: false
+        });
+        toast.success('Routine note saved');
+      } catch (error) {
+        toast.error(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    document.getElementById('deleteCheckIn').addEventListener('click', () => {
+      modal.confirm('Permanently delete this check-in and its routine note?', async () => {
+        try {
+          await API.delete('/api/analyses/' + encodeURIComponent(analysisData.id), { showError: false });
+          window.location.replace('/dashboard');
+        } catch (error) {
+          toast.error(error.message);
+        }
+      });
+    });
+
+    // Render all results
+    function renderResults() {
+      // Date
+      const date = new Date(analysisData.created_at);
+      document.getElementById('resultDate').textContent = UI.formatDate(date);
+
+      // Conditions
+      renderConditions();
+
+      // Radar chart
+      renderRadar();
+
+      // Routine (parse from chat response or placeholder)
+      renderRoutine();
+
+      // Chat messages (initial message)
+      if (!document.getElementById('chatMessages').hasChildNodes()) {
+        addChatMessage('Ask about skincare or start a general conversation.', 'bot');
+      }
+    }
+
+    // Render condition cards
+    function renderConditions() {
+      const grid = document.getElementById('conditionsGrid');
+      grid.innerHTML = '';
+
+      const conditions = analysisData.conditions || {};
+      const available = CONFIG.CONDITIONS.filter(cond => cond !== 'normal' && Number.isFinite(conditions[cond]));
+      if (!available.length) {
+        grid.textContent = 'No model observations are available for this check-in.';
+        return;
+      }
+      available.forEach(cond => {
+        const score = conditions[cond];
+        let status = 'Below threshold';
+        let statusClass = 'condition-not-detected';
+
+        const threshold = analysisData.thresholds?.[cond] ?? 0.5;
+        if (score >= Math.max(0, threshold - 0.1)) {
+          if (score >= threshold) {
+            status = 'Possible observation';
+            statusClass = 'condition-detected';
+          } else {
+            status = 'Uncertain';
+            statusClass = 'condition-uncertain';
+          }
+        }
+
+        const fillWidth = (score * 100).toFixed(1);
+
+        const card = document.createElement('div');
+        card.className = 'condition-card';
+        card.innerHTML = `
+          <div class="condition-header">
+
+            <div style="text-align: left; flex: 1;">
+              <div class="condition-name">${UI.capitalize(cond)}</div>
+            </div>
+            <span class="condition-status ${statusClass}">${status}</span>
+          </div>
+          <div class="condition-bar">
+            <div class="condition-bar-fill" style="--fill-width: ${fillWidth}%"></div>
+          </div>
+          <div class="condition-score">
+            <span>Model score</span>
+            <span class="condition-score-value">${(score * 100).toFixed(1)}%</span>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // Render radar chart
+    function renderRadar() {
+      const ctx = document.getElementById('radarChart').getContext('2d');
+      const conditions = analysisData.conditions || {};
+      const data = CONFIG.CONDITIONS.map(cond => (conditions[cond] || 0) * 100);
+
+      if (radarChart) radarChart.destroy();
+
+      if (typeof Chart === 'undefined') return;
+      radarChart = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: CONFIG.CONDITIONS.map(c => UI.capitalize(c)),
+          datasets: [{
+            label: 'Condition Score',
+            data: data,
+            borderColor: '#315745',
+            backgroundColor: 'rgba(49, 87, 69, 0.1)',
+            borderWidth: 2.5,
+            pointBackgroundColor: '#315745',
+            pointRadius: 5,
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            fill: true,
+            tension: 0.3,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => ctx.parsed.r.toFixed(1) + '%'
+              }
+            }
+          },
+          scales: {
+            r: {
+              beginAtZero: true,
+              max: 100,
+              ticks: { color: '#4c5e54', font: { size: 10 } },
+              grid: { color: '#d9ddd0' },
+              pointLabels: { color: '#4c5e54', font: { size: 11, weight: '600' } }
+            }
+          }
+        }
+      });
+    }
+
+    // Render routine (placeholder, will be enhanced with AI response)
+    function renderRoutine() {
+      const routines = {
+        morning: [
+          { name: 'Cleanser', desc: 'Gentle face wash to remove overnight oils' },
+          { name: 'Moisturizer', desc: 'Use a moisturizer that feels comfortable on your skin' },
+          { name: 'Sunscreen', desc: 'Use broad-spectrum sunscreen before going outdoors' }
+        ],
+        evening: [
+          { name: 'Cleanser', desc: 'Deep cleanse to remove makeup and impurities' },
+          { name: 'Moisturizer', desc: 'Apply your usual moisturizer after cleansing' }
+        ]
+      };
+
+      ['morning', 'evening'].forEach(time => {
+        const content = document.getElementById(`${time}-content`);
+        content.innerHTML = routines[time]
+          .map((step, i) => `
+            <div class="routine-step">
+              <div class="routine-step-number">${i + 1}</div>
+              <div class="routine-step-content">
+                <h4>${step.name}</h4>
+                <p>${step.desc}</p>
+              </div>
+            </div>
+          `)
+          .join('');
+      });
+    }
+
+    // Switch routine tab
+    function switchRoutine(time) {
+      document.querySelectorAll('.routine-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.routine === time);
+      });
+      document.querySelectorAll('.routine-content').forEach(content => {
+        content.classList.toggle('active', content.id === `${time}-content`);
+      });
+    }
+
+    // Chat functions
+    function addChatMessage(text, sender, sources = [], label = '') {
+      const messagesDiv = document.getElementById('chatMessages');
+      const msg = document.createElement('div');
+      msg.className = `chat-message ${sender}`;
+      const bubble = document.createElement('div');
+      bubble.className = 'message-bubble';
+      if (label) {
+        const heading = document.createElement('strong');
+        heading.className = 'chat-reply-label';
+        heading.textContent = label;
+        bubble.appendChild(heading);
+      }
+      bubble.appendChild(document.createTextNode(text));
+      if (sources.length) {
+        const sourceList = document.createElement('ul');
+        sourceList.className = 'chat-sources';
+        sourceList.setAttribute('aria-label', 'Sources');
+        for (const source of sources) {
+          const item = document.createElement('li');
+          const link = document.createElement('a');
+          link.href = source.url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = '[' + source.id + '] ' + source.title;
+          item.appendChild(link);
+          sourceList.appendChild(item);
+        }
+        bubble.appendChild(sourceList);
+      }
+      msg.appendChild(bubble);
+      messagesDiv.appendChild(msg);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    const chatHistory = { auto: [], skincare: [], general: [] };
+    const chatMode = document.getElementById('chatMode');
+    const chatCache = {};
+    let previousChatMode = chatMode.value;
+
+    chatMode.addEventListener('change', () => {
+      const messages = document.getElementById('chatMessages');
+      chatCache[previousChatMode] = [...messages.childNodes];
+      previousChatMode = chatMode.value;
+      messages.replaceChildren(...(chatCache[chatMode.value] || []));
+      if (!messages.hasChildNodes()) {
+        addChatMessage(chatMode.value === 'general'
+          ? 'Ask a general question. These replies use the local model.'
+          : 'Ask about skincare or start a general conversation.', 'bot');
+      }
+    });
+
+    async function sendChatMessage() {
+      const input = document.getElementById('chatInput');
+      const message = input.value.trim();
+
+      if (!message || !analysisData || input.disabled) return;
+
+      const send = document.querySelector('.chat-input-area button');
+      const mode = chatMode.value;
+      const history = chatHistory[mode];
+      input.disabled = true;
+      send.disabled = true;
+      chatMode.disabled = true;
+
+      addChatMessage(message, 'user');
+      input.value = '';
+
+      try {
+        const response = await API.post('/api/chat', { message, history, mode }, {
+          showError: false, timeout: 55000
+        });
+        if (response.kind !== 'unavailable') {
+          history.push({ role: 'user', content: message },
+                       { role: 'assistant', content: response.response.slice(0, 1500) });
+          if (history.length > 8) history.splice(0, 2);
+        }
+        const labels = { general: 'General chat', grounded: 'From skincare guides', guide_summary: 'Guide summary' };
+        addChatMessage(response.response, 'bot', response.sources, labels[response.kind]);
+      } catch (error) {
+        addChatMessage('Chat is temporarily unavailable. Try again in a moment.', 'bot');
+      } finally {
+        input.disabled = false;
+        send.disabled = false;
+        chatMode.disabled = false;
+        input.focus();
+      }
+    }
+
+    // Export PDF
+    async function exportPDF() {
+      if (!analysisData) return;
+      try {
+        // Simple PDF export using html2pdf or similar
+        const html = `
+          <html>
+            <head>
+              <title>ALSKINCARE AI - Skin Analysis Report</title>
+              <style>
+                body { font-family: Arial, sans-serif; margin: 20px; }
+                h1 { color: #315745; }
+                .score { font-size: 2rem; font-weight: bold; color: #315745; margin: 20px 0; }
+                .conditions { margin: 20px 0; }
+                .condition { margin: 10px 0; padding: 10px; border: 1px solid #ddd; }
+                .disclaimer { background: #fffacd; padding: 10px; margin: 20px 0; border-left: 4px solid #805014; }
+              </style>
+            </head>
+            <body>
+              <h1>ALSKINCARE AI - Skin Analysis Report</h1>
+              <p>Date: ${new Date(analysisData.created_at).toLocaleString()}</p>
+              <p>Skin Type: ${analysisData.skin_type || 'Unknown'}</p>
+              <div class="conditions">
+                <h2>Photo observations</h2>
+                ${CONFIG.CONDITIONS.map(cond => {
+                  const score = (analysisData.conditions[cond] || 0) * 100;
+                  return `<div class="condition">${UI.capitalize(cond)}: ${score.toFixed(1)}%</div>`;
+                }).join('')}
+              </div>
+              <div class="disclaimer">
+                <strong>Medical Disclaimer:</strong> This analysis is a screening aid only, not a medical diagnosis.
+                Please consult a dermatologist for professional evaluation.
+              </div>
+            </body>
+          </html>
+        `;
+
+        const printWindow = window.open('', '', 'height=600,width=800');
+        printWindow.document.write(html);
+        printWindow.document.close();
+        printWindow.print();
+      } catch (error) {
+        toast.error('Could not export PDF');
+      }
+    }
+
+    // Auth check
+    Auth.getCurrentUser().then(data => {
+      if (data?.user) {
+        document.getElementById('userMenu').style.display = 'flex';
+        document.getElementById('signInBtn').style.display = 'none';
+        document.getElementById('userInitial').textContent = (data.user.name || '?')[0].toUpperCase();
+        document.getElementById('userName').textContent = data.user.name;
+        document.getElementById('userEmail').textContent = data.user.email;
+        document.getElementById('dashboardTab').style.display = 'flex';
+        document.getElementById('profileBtn').style.display = 'flex';
+      } else {
+        document.getElementById('signInBtn').style.display = 'inline-flex';
+      }
+    });
+
+    // User menu
+    document.getElementById('userBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('userDropdown').classList.toggle('show');
+    });
+
+    document.addEventListener('click', () => {
+      document.getElementById('userDropdown')?.classList.remove('show');
+    });
+
+    // Chat input Enter key
+    document.getElementById('chatInput')?.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        sendChatMessage();
+      }
+    });
+
+    // Initialize
+    loadAnalysis();
+  </script>
+</body>
+</html>

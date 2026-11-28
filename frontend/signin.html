@@ -7,34 +7,25 @@
 <meta name="description" content="Sign in to your ALSKINCARE AI account to access personalized skin analysis.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/css/tokens.css">
 <style>
   :root {
-    --bg-primary: #0a0a0f;
-    --bg-secondary: #111118;
-    --bg-card: #16161f;
-    --bg-card-hover: #1c1c28;
-    --bg-input: #1a1a24;
-    --border-color: #2a2a3a;
-    --border-hover: #3a3a52;
-    --border-accent: #5c6bc0;
-    --text-primary: #f0f0f5;
-    --text-secondary: #8888aa;
-    --text-muted: #55556a;
-    --accent-primary: #5c6bc0;
-    --accent-secondary: #7c4dff;
-    --accent-gradient: linear-gradient(135deg, #5c6bc0, #7c4dff);
-    --success: #43e97b;
-    --warning: #ffa726;
-    --danger: #ef5350;
-    --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 16px;
-    --radius-xl: 24px;
-    --shadow-lg: 0 8px 32px rgba(0,0,0,0.6);
+    --bg-primary: var(--color-bg-primary);
+    --bg-card: var(--color-bg-card);
+    --bg-input: var(--color-bg-input);
+    --border-color: var(--color-border);
+    --text-primary: var(--color-text-primary);
+    --text-secondary: var(--color-text-secondary);
+    --text-muted: var(--color-text-muted);
+    --accent-primary: var(--color-primary);
+    --accent-gradient: var(--gradient-primary);
+    --success: var(--color-success);
+    --warning: var(--color-warning);
+    --danger: var(--color-danger);
   }
-  * { margin:0; padding:0; box-sizing:border-box; font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
-  h1,h2,h3 { font-family:'Plus Jakarta Sans','Inter',sans-serif; font-weight:700; letter-spacing:-0.03em; line-height:1.2; }
+  * { margin:0; padding:0; box-sizing:border-box; font-family:"DM Sans", system-ui, sans-serif; }
+  h1,h2,h3 { font-family:"Instrument Serif", Georgia, serif; font-weight:700; letter-spacing:-0.03em; line-height:1.2; }
 
   body {
     background-color: var(--bg-primary);
@@ -47,14 +38,6 @@
   }
 
   /* Background decoration */
-  body::before {
-    content:'';
-    position:fixed; inset:0; z-index:0;
-    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(92,107,192,0.15), transparent),
-                radial-gradient(ellipse 60% 40% at 80% 80%, rgba(124,77,255,0.08), transparent);
-    pointer-events:none;
-  }
-
   .auth-container {
     position:relative; z-index:1;
     width:100%; max-width:420px;
@@ -69,7 +52,7 @@
     font-size:1.3rem; font-weight:800; display:inline-flex; align-items:center; gap:8px;
   }
   .hero-grad {
-    background: linear-gradient(135deg, #f0f0f5 0%, #8888aa 100%);
+    background: linear-gradient(135deg, #24382f 0%, #4c5e54 100%);
     -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
   }
 
@@ -95,9 +78,9 @@
     font-weight:500; margin-bottom:1.5rem; display:none;
   }
   .flash.show { display:block; }
-  .flash-success { background:rgba(67,233,123,0.1); border:1px solid rgba(67,233,123,0.3); color:var(--success); }
-  .flash-error   { background:rgba(239,83,80,0.1);  border:1px solid rgba(239,83,80,0.3);  color:var(--danger);  }
-  .flash-warning { background:rgba(255,167,38,0.1); border:1px solid rgba(255,167,38,0.3); color:var(--warning); }
+  .flash-success { background:rgba(39, 97, 68,0.1); border:1px solid rgba(39, 97, 68,0.3); color:var(--success); }
+  .flash-error   { background:rgba(160, 51, 54,0.1);  border:1px solid rgba(160, 51, 54,0.3);  color:var(--danger);  }
+  .flash-warning { background:rgba(165, 106, 34,0.1); border:1px solid rgba(165, 106, 34,0.3); color:var(--warning); }
 
   /* Form */
   .form-group { margin-bottom:1.25rem; position:relative; }
@@ -115,9 +98,9 @@
   }
   input:focus {
     border-color:var(--accent-primary);
-    box-shadow:0 0 0 3px rgba(92,107,192,0.15);
+    box-shadow:0 0 0 3px rgba(49, 87, 69,0.15);
   }
-  input.error { border-color:var(--danger); box-shadow:0 0 0 3px rgba(239,83,80,0.1); }
+  input.error { border-color:var(--danger); box-shadow:0 0 0 3px rgba(160, 51, 54,0.1); }
   input.success { border-color:var(--success); }
   input::placeholder { color:var(--text-muted); }
 
@@ -183,12 +166,28 @@
   @media(max-width:480px) {
     .auth-card { padding:1.75rem 1.25rem; }
   }
+
+  h1, .auth-card h2 { font-weight: 400; }
+  .auth-card h2 { font-size: clamp(2.5rem, 6vw, 3.25rem); line-height: 1; }
+  .auth-logo a, .nav-logo { letter-spacing: .07em; }
+  .hero-grad, .logo-grad { color: var(--text-primary); background: none; -webkit-text-fill-color: currentColor; }
+  .page-header h1 { font-size: clamp(2.8rem, 6vw, 4.6rem); line-height: 1; }
+  .btn-primary { border-radius: 999px; }
+
+  @media (min-width: 850px) {
+    body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 3rem; padding: 2rem; }
+    body::before { content: ""; align-self: stretch; min-height: 34rem; border-radius: 2rem .75rem 2rem .75rem; background: #dfb99d url("/frontend/images/skincare-portrait.webp") center / cover no-repeat; }
+    .auth-container { justify-self: center; }
+  }
+  @media (max-width: 460px) {
+    .auth-card { padding: 1.5rem; }
+  }
 </style>
 </head>
 <body>
   <div class="auth-container">
     <div class="auth-logo">
-      <a href="/">✨ <span class="hero-grad">ALSKINCARE AI</span></a>
+      <a href="/"><span class="hero-grad">ALSKINCARE AI</span></a>
     </div>
 
     <div class="auth-card">
@@ -216,7 +215,7 @@
             <input type="password" id="password" name="password" autocomplete="current-password"
                    placeholder="••••••••" required aria-describedby="passwordErr">
             <button type="button" class="pw-toggle" id="pwToggle"
-                    aria-label="Toggle password visibility" onclick="togglePw('password','pwToggle')">👁️</button>
+                    aria-label="Toggle password visibility" onclick="togglePw('password','pwToggle')"></button>
           </div>
           <div class="field-error" id="passwordErr" role="alert"></div>
         </div>
@@ -243,8 +242,8 @@
 <script>
   /* ── Flash from URL params ─────────────────────────────────────────── */
   const params = new URLSearchParams(location.search);
-  if (params.get('registered') === '1') showFlash('success', '🎉 Account created! Sign in below.');
-  if (params.get('session_expired') === '1') showFlash('warning', '⏱️ Your session expired. Please sign in again.');
+  if (params.get('registered') === '1') showFlash('success', 'Account created! Sign in below.');
+  if (params.get('session_expired') === '1') showFlash('warning', 'Your session expired. Please sign in again.');
 
   function showFlash(type, msg) {
     const el = document.getElementById('flash' + type.charAt(0).toUpperCase() + type.slice(1));
@@ -264,8 +263,8 @@
   function togglePw(inputId, btnId) {
     const inp = document.getElementById(inputId);
     const btn = document.getElementById(btnId);
-    if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; btn.setAttribute('aria-label','Hide password'); }
-    else { inp.type = 'password'; btn.textContent = '👁️'; btn.setAttribute('aria-label','Show password'); }
+    if (inp.type === 'password') { inp.type = 'text'; btn.textContent = ''; btn.setAttribute('aria-label','Hide password'); }
+    else { inp.type = 'password'; btn.textContent = ''; btn.setAttribute('aria-label','Show password'); }
   }
 
   /* ── Field helpers ─────────────────────────────────────────────────── */
@@ -309,9 +308,12 @@
     btn.disabled = true; btn.classList.add('loading');
 
     try {
+      const tokenResponse = await fetch('/api/auth/csrf', { credentials: 'same-origin' });
+      if (!tokenResponse.ok) throw new Error('Could not verify your session');
+      const { csrf_token } = await tokenResponse.json();
       const resp = await fetch('/api/auth/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf_token },
         credentials: 'same-origin',
         body: JSON.stringify({ email, password, remember })
       });
@@ -320,7 +322,14 @@
       if (resp.ok && data.success) {
         // Redirect to the page they were trying to reach, or home
         const next = params.get('next') || '/';
-        window.location.href = next;
+        let destination = new URL('/', window.location.origin);
+        try {
+          const candidate = new URL(next, window.location.origin);
+          if (candidate.origin === window.location.origin) destination = candidate;
+        } catch {
+          // Use the home page for invalid redirect URLs.
+        }
+        window.location.assign(destination.href);
       } else {
         // Generic error to avoid user enumeration
         showFlash('error', data.error || 'Invalid email or password.');

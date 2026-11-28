@@ -8,17 +8,18 @@ torch.backends.cudnn.enabled = False
 import cv2
 import numpy as np
 import os
+import re
 import sys
 import json
 import logging
-import requests
 from logging.handlers import RotatingFileHandler
 from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
-from flask_login import login_required, current_user
+from skincare_rag import cited_reply, generate_local_reply, retrieve_guides
+from flask_login import login_required, current_user, logout_user
 import base64
 from io import BytesIO
-from PIL import Image
+from PIL import Image, ImageOps
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -89,14 +90,11 @@ limiter.init_app(app)
 csrf.init_app(app)
 
 # user_loader for Flask-Login
-from models import User, Analysis
+from models import User, Analysis, RoutineNote
 
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, user_id)
-
-# Exempt auth blueprint from CSRF (it uses credentials, not state-mutation tokens)
-csrf.exempt(auth_bp)
 
 # Register auth blueprint
 app.register_blueprint(auth_bp)
@@ -136,8 +134,6 @@ class SkinAnalyzerAPI:
         
         self.model = self.load_model(model_path)
         
-        # Exact snippet requested:
-        import json
         thresholds_path = 'models/optimal_thresholds.json'
         if os.path.exists(thresholds_path):
             with open(thresholds_path) as f:
@@ -190,81 +186,6 @@ class SkinAnalyzerAPI:
             logger.error(f"❌ Error during analysis: {e}")
             raise
             
-    def generate_ai_recommendations(self, analysis_results, report):
-        from groq import Groq
-        client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
-        
-        # Use exact thresholds variable instead of hardcoded 0.3
-        detected = {k: round(v*100, 1) for k, v in analysis_results.items() if v > self.thresholds.get(k, 0.5)}
-        skin_type = report.get("skin_type", "Unknown")
-        score = report.get("overall_score", 0)
-        concerns = [c["condition"] for c in report.get("primary_concerns", [])]
-        
-        prompt = f"""You are a professional dermatologist and certified skincare expert.
-A patient has completed an AI skin analysis. Based on the results below, provide highly personalized skincare recommendations.
-
-SKIN ANALYSIS RESULTS:
-- Overall Skin Health Score: {score}/100
-- Detected Skin Type: {skin_type}
-- Primary Concerns: {', '.join(concerns) if concerns else 'None'}
-- Condition Confidence Scores: {detected}
-
-Provide recommendations in the following strict JSON format only, no extra text, no markdown fences:
-{{
-  "morning_routine": [
-    {{"step": 1, "product_type": "Gentle Cleanser", "reason": "...", "ingredient_to_look_for": "...", "ingredient_to_avoid": "..."}}
-  ],
-  "evening_routine": [
-    {{"step": 1, "product_type": "...", "reason": "...", "ingredient_to_look_for": "...", "ingredient_to_avoid": "..."}}
-  ],
-  "weekly_treatments": [
-    {{"treatment": "...", "frequency": "...", "benefit": "..."}}
-  ],
-  "lifestyle_tips": [
-    {{"tip": "...", "impact": "..."}}
-  ],
-  "ingredients_to_prioritize": ["..."],
-  "ingredients_to_avoid": ["..."],
-  "urgency_note": "...",
-  "follow_up_recommendation": "..."
-}}
-
-Rules:
-- Morning routine must have 4-5 steps
-- Evening routine must have 4-6 steps
-- Weekly treatments must have 2-3 items
-- Lifestyle tips must have 3-4 items
-- Be specific to the detected conditions and confidence scores
-- Mention specific active ingredients by name (e.g. niacinamide, retinol, salicylic acid)
-- If score < 50 set urgency_note to strongly recommend seeing a dermatologist
-- Keep all text concise and actionable
-- Return pure JSON only, absolutely no extra text or markdown"""
-
-        response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            messages=[
-                {
-                    "role": "system",
-                    "content": "You are a professional dermatologist. You always respond with pure valid JSON only. No markdown, no explanation, no extra text whatsoever."
-                },
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ],
-            temperature=0.4,
-            max_tokens=1500,
-        )
-        
-        raw = response.choices[0].message.content.strip()
-        if "```" in raw:
-            raw = raw.split("```")[1]
-            if raw.startswith("json"):
-                raw = raw[4:]
-            raw = raw.split("```")[0]
-        
-        return json.loads(raw.strip())
-    
     def generate_report(self, analysis_results):
         report = {
             'primary_concerns': [],
@@ -293,7 +214,7 @@ Rules:
         report['overall_score'] = min(max(score + normal_bonus, 0), 100)
         
         for condition, prob in analysis_results.items():
-            if prob > 0.5 and condition != 'normal':
+            if condition != 'normal' and prob >= self.thresholds.get(condition, 0.5):
                 severity = 'High' if prob > 0.8 else 'Medium' if prob > 0.6 else 'Low'
                 report['primary_concerns'].append({
                     'condition': condition.replace('_', ' ').title(),
@@ -310,23 +231,14 @@ Rules:
         }
         best_type = max(skin_scores, key=skin_scores.get)
         best_score = skin_scores[best_type]
-        report['skin_type'] = best_type if best_score > 0.4 else 'Normal'
+        report['skin_type'] = best_type if best_score > 0.4 else None
         
-        try:
-            report['ai_recommendations'] = self.generate_ai_recommendations(analysis_results, report)
-            logger.info("✅ Groq AI recommendations generated successfully")
-        except Exception as e:
-            logger.warning(f"⚠️ Groq API failed, using fallback recommendations: {e}")
-            report['ai_recommendations'] = None
-            
-        if report['ai_recommendations'] is None:
-            recs = []
-            if analysis_results.get('acne', 0) > self.thresholds.get('acne', 0.5):
-                recs.append({'title': 'Acne Treatment', 'description': 'Use salicylic acid or benzoyl peroxide.'})
-            if not recs:
-                recs.append({'title': 'General Maintenance', 'description': 'Always use sunscreen and hydrate.'})
-            report['recommendations'] = recs
-        
+        report['ai_recommendations'] = None
+        report['recommendations'] = [{
+            'title': 'Routine basics',
+            'description': 'Use a gentle cleanser, a moisturizer, and sun protection.'
+        }]
+
         return report
 
 def download_model_if_needed():
@@ -409,10 +321,24 @@ def analyze_skin():
              return jsonify({'error': 'File exceeds 16MB limit.'}), 400
         
         if file and allowed_file(file.filename):
-            image_pil = Image.open(file).convert('RGB')
-            is_valid, err_msg = validate_image_size(image_pil)
-            if not is_valid:
-                return jsonify({'error': err_msg}), 400
+            try:
+                with Image.open(file) as source:
+                    is_valid, err_msg = validate_image_size(source)
+                    if not is_valid:
+                        return jsonify({'error': err_msg}), 400
+                    if source.width * source.height > 20_000_000:
+                        return jsonify({'error': 'Use a photo under 20 megapixels.'}), 400
+                    image_pil = ImageOps.exif_transpose(source).convert('RGB')
+            except (OSError, Image.DecompressionBombError):
+                return jsonify({'error': 'Choose a readable JPG, PNG, or WebP photo.'}), 400
+            preview = image_pil.copy()
+            preview.thumbnail((512, 512))
+            gray = cv2.cvtColor(np.asarray(preview), cv2.COLOR_RGB2GRAY)
+            brightness = float(gray.mean())
+            if brightness < 35 or brightness > 245:
+                return jsonify({'error': 'Retake the photo in even natural light.'}), 422
+            if cv2.Laplacian(gray, cv2.CV_64F).var() < 12:
+                return jsonify({'error': 'Retake the photo with your face in focus.'}), 422
                 
             analysis_results = analyzer.analyze_skin(image_pil)
             report = analyzer.generate_report(analysis_results)
@@ -424,7 +350,7 @@ def analyze_skin():
                 'timestamp': str(np.datetime64('now'))
             }
 
-            # Save analysis row for the logged-in user (non-blocking best-effort)
+            # Save the check-in before returning its ID.
             try:
                 record = Analysis(
                     user_id=current_user.id,
@@ -434,9 +360,11 @@ def analyze_skin():
                 record.conditions = analysis_results
                 db.session.add(record)
                 db.session.commit()
+                response['id'] = record.id
             except Exception as _db_err:
                 logger.warning(f"⚠️ Could not save analysis to DB: {_db_err}")
                 db.session.rollback()
+                return jsonify({'error': 'Your check-in could not be saved. Please try again.'}), 503
 
             return jsonify(response)
         else:
@@ -478,44 +406,6 @@ def analyze_skin_base64():
     except Exception as e:
         return jsonify({'error': 'Invalid image data', 'details': str(e)}), 400
 
-@app.route('/api/analyze/url', methods=['POST'])
-@login_required
-def analyze_skin_url():
-    if analyzer is None:
-        return jsonify({'error': 'Analyzer not initialized'}), 500
-        
-    try:
-        data = request.get_json()
-        if not data or 'image_url' not in data:
-            return jsonify({'error': 'No image_url provided'}), 400
-            
-        url = data['image_url']
-        resp = requests.get(url, timeout=10)
-        resp.raise_for_status()
-        
-        image_bytes = resp.content
-        if len(image_bytes) > MAX_FILE_SIZE:
-             return jsonify({'error': 'File from URL exceeds 16MB limit.'}), 400
-             
-        image_pil = Image.open(BytesIO(image_bytes)).convert('RGB')
-        is_valid, err_msg = validate_image_size(image_pil)
-        if not is_valid:
-            return jsonify({'error': err_msg}), 400
-            
-        analysis_results = analyzer.analyze_skin(image_pil)
-        report = analyzer.generate_report(analysis_results)
-        
-        response = {
-            'analysis': analysis_results,
-            'report': report,
-            'success': True,
-            'timestamp': str(np.datetime64('now'))
-        }
-        return jsonify(response)
-        
-    except Exception as e:
-        return jsonify({'error': 'Failed to process URL', 'details': str(e)}), 400
-
 @app.route('/api/conditions', methods=['GET'])
 def get_conditions():
     return jsonify({
@@ -526,69 +416,69 @@ def get_conditions():
 @app.route('/api/chat', methods=['POST'])
 @login_required
 def chat_with_ai():
-    try:
-        data = request.get_json()
-        if not data:
-            return jsonify({'response': 'Invalid request data', 'success': False}), 400
-            
-        user_message = data.get('message', '').strip()
-        skin_context = data.get('skin_context', {})
-        
-        if not user_message:
-            return jsonify({'response': 'Please enter a message', 'success': False}), 400
-        
-        groq_api_key = os.environ.get("GROQ_API_KEY")
-        if not groq_api_key:
-            return jsonify({'response': 'AI service not configured', 'success': False}), 500
-        
-        from groq import Groq
-        client = Groq(api_key=groq_api_key)
-        
-        skin_type = skin_context.get('skin_type', 'Unknown')
-        overall_score = skin_context.get('overall_score', 'Unknown')
-        detected_conditions = skin_context.get('detected_conditions', [])
-        analysis = skin_context.get('analysis', {})
-        
-        system_prompt = f"""You are ALSKINCARE AI Assistant, a friendly dermatology expert chatbot.
-User skin analysis results:
-- Skin Type: {skin_type}
-- Health Score: {overall_score}/100
-- Detected Conditions: {detected_conditions}
-- Condition Probabilities: {analysis}
+    data = request.get_json(silent=True)
+    message = data.get('message') if isinstance(data, dict) else None
+    if not isinstance(message, str) or not message.strip() or len(message) > 1000:
+        return jsonify({'error': 'Enter a question of 1–1,000 characters.'}), 400
+    message = message.strip()
+    history = data.get('history', [])
+    if not isinstance(history, list) or len(history) > 8 or any(
+        not isinstance(turn, dict)
+        or turn.get('role') not in ('user', 'assistant')
+        or not isinstance(turn.get('content'), str)
+        or not 1 <= len(turn['content']) <= 1500
+        for turn in history
+    ):
+        return jsonify({'error': 'Invalid chat history.'}), 400
+    history = [{'role': turn['role'], 'content': turn['content']} for turn in history]
+    mode = data.get('mode', 'skincare')
+    if mode not in ('auto', 'skincare', 'general'):
+        return jsonify({'error': 'Choose automatic, skincare, or general chat.'}), 400
 
-Rules:
-- Answer only skincare and dermatology questions
-- Keep responses to 2-4 sentences unless more detail is needed
-- Be friendly and use emojis occasionally
-- For unrelated topics say: I am specialized in skincare! Ask me anything about your skin 😊
-- Always suggest consulting a dermatologist for medical concerns"""
+    guides = retrieve_guides(message) if mode != 'general' else []
+    is_follow_up = len(message.split()) <= 9 and re.search(
+        r"\b(it|that|these|them)\b|^(and|what about|how often|how long)\b", message, re.I
+    )
+    if mode != 'general' and not guides and is_follow_up:
+        for turn in reversed(history):
+            if turn['role'] == 'user':
+                guides = retrieve_guides(turn['content'])
+                if guides:
+                    break
 
-        chat_response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_message}
-            ],
-            temperature=0.7,
-            max_tokens=300
-        )
-        
-        reply = chat_response.choices[0].message.content
-        print(f"✅ Chat response generated: {reply[:50]}...")
-        return jsonify({'response': reply, 'success': True})
-        
-    except Exception as e:
-        print(f"❌ Chat error: {str(e)}")
-        import traceback
-        traceback.print_exc()
+    if mode == 'auto':
+        mode = 'skincare' if guides else 'general'
+
+    if mode == 'general' or guides:
+        try:
+            answer = generate_local_reply(message, history, guides, mode)
+            if mode == 'general':
+                return jsonify({'response': answer, 'sources': [], 'success': True, 'kind': 'general'})
+            if answer != 'INSUFFICIENT':
+                result = cited_reply(answer, guides)
+                if result:
+                    return jsonify({**result, 'kind': 'grounded'})
+            else:
+                guides = []
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            logger.info("Local chat model unavailable (%s)", type(error).__name__)
+
+    if mode == 'general':
         return jsonify({
-            'response': f'Connection error: {str(e)}',
-            'success': False
-        }), 500
+            'response': 'General chat needs the local Ollama model to be running. '
+                        'Skincare guide search is still available.',
+            'sources': [], 'success': True, 'kind': 'unavailable',
+        })
+    if not guides:
+        return jsonify({
+            'response': 'I couldn’t find an answer in the local skincare guides. '
+                        'Try asking about products, cleansing, moisturizer, sunscreen, or a basic routine.',
+            'sources': [], 'success': True, 'kind': 'no_match',
+        })
+    summary = ' '.join(f"{guide['summary']} [{index}]"
+                       for index, guide in enumerate(guides, start=1))
+    return jsonify({**cited_reply('From the closest guides: ' + summary, guides), 'kind': 'guide_summary'})
 
-@app.route('/dashboard')
-def serve_dashboard():
-    return send_from_directory('frontend', 'dashboard.html')
 
 @app.route('/api/history', methods=['GET'])
 @login_required
@@ -604,7 +494,169 @@ def get_history():
         'history': [a.to_dict() for a in analyses]
     })
 
-@app.route('/api/analyze/regions', methods=['POST'])
+@app.route('/api/analyses', methods=['GET'])
+@login_required
+def get_analyses():
+    """Return paginated analyses for the current user."""
+    page = request.args.get('page', 1, type=int)
+    limit = request.args.get('limit', 10, type=int)
+
+    if page < 1 or not 1 <= limit <= 100:
+        return jsonify({'error': 'Page must be positive and limit must be 1–100.'}), 400
+
+    query = Analysis.query.filter_by(user_id=current_user.id).order_by(Analysis.created_at.desc(), Analysis.id.desc())
+    total = query.count()
+    analyses = query.offset((page - 1) * limit).limit(limit).all()
+
+    return jsonify({
+        'success': True,
+        'analyses': [a.to_dict() for a in analyses],
+        'total': total,
+        'page': page,
+        'limit': limit,
+        'pages': (total + limit - 1) // limit
+    })
+
+@app.route('/api/analyses/<analysis_id>', methods=['GET'])
+@login_required
+def get_analysis(analysis_id):
+    """Get a specific analysis by ID (only if owner)."""
+    analysis = Analysis.query.filter_by(id=analysis_id, user_id=current_user.id).first()
+    if not analysis:
+        return jsonify({'error': 'Analysis not found'}), 404
+    result = analysis.to_dict()
+    result['thresholds'] = analyzer.thresholds if analyzer is not None else {}
+    result['routine_note'] = analysis.routine_note.text if analysis.routine_note else ''
+    return jsonify({'success': True, 'analysis': result})
+
+
+@app.route('/api/analyses/<analysis_id>/routine', methods=['PUT'])
+@login_required
+def save_routine_note(analysis_id):
+    analysis = Analysis.query.filter_by(id=analysis_id, user_id=current_user.id).first()
+    if analysis is None:
+        return jsonify({'error': 'Analysis not found'}), 404
+    data = request.get_json(silent=True)
+    note = data.get('note') if isinstance(data, dict) else None
+    if not isinstance(note, str) or len(note) > 500:
+        return jsonify({'error': 'Enter a routine note of at most 500 characters.'}), 400
+    record = analysis.routine_note or RoutineNote(analysis=analysis)
+    record.text = note.strip()
+    db.session.add(record)
+    db.session.commit()
+    return jsonify({'success': True, 'routine_note': record.text})
+
+
+def delete_user_analyses():
+    ids = db.select(Analysis.id).where(Analysis.user_id == current_user.id)
+    RoutineNote.query.filter(RoutineNote.analysis_id.in_(ids)).delete(synchronize_session=False)
+    return Analysis.query.filter_by(user_id=current_user.id).delete(synchronize_session=False)
+
+
+@app.route('/api/analyses', methods=['DELETE'])
+@login_required
+def delete_all_analyses():
+    count = delete_user_analyses()
+    db.session.commit()
+    return jsonify({'success': True, 'deleted': count})
+
+@app.route('/api/analyses/<analysis_id>', methods=['DELETE'])
+@login_required
+def delete_analysis(analysis_id):
+    """Delete a specific analysis (only if owner)."""
+    analysis = Analysis.query.filter_by(id=analysis_id, user_id=current_user.id).first()
+    if not analysis:
+        return jsonify({'error': 'Analysis not found'}), 404
+
+    db.session.delete(analysis)
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Analysis deleted'})
+
+@app.route('/api/auth/change-name', methods=['POST'])
+@login_required
+def change_name():
+    """Update current user's name."""
+    data = request.get_json()
+    new_name = data.get('name', '').strip()
+
+    if not new_name or len(new_name) < 2 or len(new_name) > 50:
+        return jsonify({'error': 'Name must be 2-50 characters'}), 400
+
+    current_user.name = new_name
+    db.session.commit()
+    return jsonify({'success': True, 'user': current_user.to_dict()})
+
+@app.route('/api/auth/change-password', methods=['POST'])
+@login_required
+def change_password():
+    """Update current user's password."""
+    data = request.get_json()
+    old_password = data.get('old_password', '')
+    new_password = data.get('new_password', '')
+
+    if not current_user.check_password(old_password):
+        return jsonify({'error': 'Current password is incorrect'}), 401
+
+    if len(new_password) < 8:
+        return jsonify({'error': 'New password must be at least 8 characters'}), 400
+
+    current_user.set_password(new_password)
+    db.session.commit()
+    return jsonify({'success': True, 'message': 'Password changed'})
+
+@app.route('/api/auth/delete-account', methods=['POST'])
+@login_required
+def delete_account():
+    """Hard delete current user and all their analyses."""
+    data = request.get_json()
+    password = data.get('password', '')
+
+    if not current_user.check_password(password):
+        return jsonify({'error': 'Password is incorrect'}), 401
+
+    # Delete all analyses
+    delete_user_analyses()
+
+    # Delete user
+    user_id = current_user.id
+    db.session.delete(current_user)
+    db.session.commit()
+
+    logout_user()
+    logger.info(f"User {user_id} account deleted")
+    return jsonify({'success': True, 'message': 'Account deleted'})
+
+@app.route('/analyze')
+def analyze_page():
+    """Serve the analyze page."""
+    return send_from_directory(app.static_folder, 'analyze.html')
+
+@app.route('/results')
+def results_page():
+    """Serve the results page."""
+    return send_from_directory(app.static_folder, 'results.html')
+
+@app.route('/dashboard')
+def dashboard_page():
+    """Serve the dashboard page."""
+    return send_from_directory(app.static_folder, 'dashboard.html')
+
+@app.route('/settings')
+def settings_page():
+    """Serve the settings page."""
+    return send_from_directory(app.static_folder, 'settings.html')
+
+@app.route('/privacy')
+def privacy_page():
+    """Serve the privacy page."""
+    return send_from_directory(app.static_folder, 'privacy.html')
+
+@app.route('/about')
+def about_page():
+    """Serve the about page."""
+    return send_from_directory(app.static_folder, 'about.html')
+
+@app.route('/analyze/regions', methods=['POST'])
 @login_required
 def analyze_regions():
     """

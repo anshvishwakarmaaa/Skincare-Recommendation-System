@@ -1,11 +1,9 @@
 torch==2.1.0
 torchvision==0.16.0
 iterative-stratification==0.1.7
-groq==0.9.0
 python-dotenv==1.0.0
 flask==3.0.0
 flask-cors==4.0.0
-streamlit==1.28.0
 plotly==5.18.0
 fpdf2==2.7.6
 opencv-python-headless==4.8.1.78
@@ -26,3 +24,4 @@ flask-wtf==1.2.1
 psycopg2-binary==2.9.9
 email-validator==2.1.1
 mediapipe==0.10.9
+gunicorn==21.2.0

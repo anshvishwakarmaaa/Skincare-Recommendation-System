@@ -78,6 +78,9 @@ class Analysis(db.Model):
     # Relationship
     user = db.relationship("User", back_populates="analyses")
 
+    routine_note = db.relationship("RoutineNote", back_populates="analysis",
+                                   uselist=False, cascade="all, delete-orphan")
+
     # ── Helpers ───────────────────────────────────────────────────────────────
     @property
     def conditions(self):
@@ -94,9 +97,12 @@ class Analysis(db.Model):
         self.conditions_json = json.dumps(value)
 
     def to_dict(self):
+        created_at = self.created_at
+        if created_at is not None and created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=timezone.utc)
         return {
             "id":           self.id,
-            "created_at":   self.created_at.isoformat() if self.created_at else None,
+            "created_at":   created_at.isoformat() if created_at else None,
             "skin_type":    self.skin_type,
             "health_score": self.health_score,
             "conditions":   self.conditions,
@@ -104,3 +110,13 @@ class Analysis(db.Model):
 
     def __repr__(self):
         return f"<Analysis {self.id} user={self.user_id}>"
+
+
+
+class RoutineNote(db.Model):
+    __tablename__ = "routine_note"
+
+    analysis_id = db.Column(db.String(36), db.ForeignKey("analysis.id", ondelete="CASCADE"),
+                            primary_key=True)
+    text = db.Column(db.String(500), nullable=False)
+    analysis = db.relationship("Analysis", back_populates="routine_note")

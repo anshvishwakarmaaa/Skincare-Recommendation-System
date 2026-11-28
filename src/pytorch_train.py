@@ -220,7 +220,7 @@ def train_fixed_model(train_df, val_df, test_df, epochs=50, batch_size=16, skip_
     early_stopping = EarlyStopping(patience=10, min_delta=0.001, mode='max')
     
     train_losses, val_losses, val_f1_history = [], [], []
-    best_val_f1 = 0.0
+    best_val_f1 = float("-inf")
     
     phase = "Head Only"
     if skip_phase1:

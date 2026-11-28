@@ -4,7 +4,6 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.1.0-red?style=for-the-badge&logo=pytorch)
 ![Flask](https://img.shields.io/badge/Flask-3.0.0-black?style=for-the-badge&logo=flask)
 ![EfficientNet](https://img.shields.io/badge/EfficientNet-B3-green?style=for-the-badge)
-![Groq](https://img.shields.io/badge/Groq-LLaMA3-orange?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)
 
 > An end-to-end AI-powered skin analysis and personalized skincare recommendation system using deep learning and large language models.
@@ -30,7 +29,7 @@
 - 📊 **Temperature-scaled calibration** for trustworthy confidence scores
 - 👤 **User authentication** — signup, login, session management with CSRF protection
 - 💾 **User history tracking** — save and compare skin analyses over time
-- 💬 **AI-powered chat assistant** using LLaMA 3.3 via Groq API
+- 💬 **Skincare chat** with cited answers from local guides
 - 🌿 **Personalized morning/evening skincare routine** generation
 - 📷 **Support for image upload and live camera capture**
 - ⚖️ **Before & After skin comparison** feature
@@ -96,7 +95,7 @@
 | Authentication | Flask-Login + Flask-WTF | Secure user sessions and CSRF protection |
 | Backend | Flask 3.0.0 | REST API server with security hardening |
 | Frontend | HTML5, CSS3, JavaScript | Modern responsive web interface |
-| AI Chat | Groq + LLaMA 3.3 70B | Personalized skincare recommendations |
+| AI Chat | Local guide retrieval | Cited skincare guidance |
 | Image Processing | OpenCV + Pillow | Image preprocessing and validation |
 | Data Science | Scikit-learn, Pandas | Metrics and data handling |
 | Visualization | Chart.js | Radar charts and performance graphs |
@@ -170,21 +169,7 @@ pip install -r requirements.txt
 
 ```bash
 cp .env.example .env
-# Edit .env and add your GROQ_API_KEY
 ```
-
----
-
-## 🔑 Getting a Groq API Key
-
-1. Go to [console.groq.com](https://console.groq.com)
-2. Create a **free account**
-3. Click **API Keys** → **Create API Key**
-4. Copy the key to your `.env` file:
-   ```
-   GROQ_API_KEY=gsk_your_api_key_here
-   ```
-5. ✅ Free tier includes generous usage limits — more than enough for development and demos
 
 ---
 
@@ -192,10 +177,35 @@ cp .env.example .env
 
 ### Option 1: Just run the app (model already trained)
 
+With the workspace virtual environment and model already installed, run these commands from the project root on Windows.
+
+```powershell
+.\venv\Scripts\python.exe app.py
+```
+
+Open [the local app](http://localhost:5000), create an account, and complete a photo check-in. Results are saved automatically to the dashboard. Open a saved result to add a routine note, or select an observation on the dashboard to compare model scores. The app stores the scores and routine notes without retaining the uploaded photo. Chat supports skincare and general questions using local Ollama. Skincare chat retrieves passages from [local skincare guides](data/skincare_guides.json), and can show cited guide summaries when Ollama is offline.
+
+Run the integration check against an isolated in-memory database.
+
+```powershell
+.\venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+
 ```bash
 python app.py
 # Open browser at http://localhost:5000
 ```
+
+### Enable local chat generation
+
+Install [Ollama for Windows](https://docs.ollama.com/windows) on the same machine as Flask. In a terminal, download the default model:
+
+```powershell
+ollama pull qwen2.5:3b
+```
+
+Leave the Ollama app running (or run `ollama serve` if it is closed). Then open a saved check-in and choose **Skincare guides** for cited answers or **General chat** for broader questions. To use a different installed local model, set `OLLAMA_CHAT_MODEL` in `.env` and restart Flask. The chat service connects to loopback on port 11434. No hosted account or API key is required.
 
 ### Option 2: Retrain the model from scratch
 
@@ -281,7 +291,7 @@ curl -X POST http://localhost:5000/api/chat \
 5. 📊 **Classify** — Dual-head classifier outputs averaged, temperature-scaled for calibration
 6. 🎯 **Score** — Per-condition sigmoid outputs compared against optimal thresholds
 7. 💾 **Store** — Analysis saved to user's history in SQLAlchemy database
-8. 🤖 **Recommend** — Groq LLaMA generates personalized morning/evening routine
+8. 🤖 **Recommend** — The results page provides a starter morning and evening routine
 9. 💬 **Chat** — AI assistant answers follow-up questions using analysis context
 10. 📱 **Display** — Results rendered with radar chart, condition cards, and routine steps
 
@@ -410,7 +420,6 @@ copies or substantial portions of the Software.
 
 - **[EfficientNet](https://arxiv.org/abs/1905.11946)** architecture by Google Brain
 - **[LLaMA 3.3](https://ai.meta.com/llama/)** by Meta AI
-- **[Groq](https://groq.com/)** for fast LLM inference
 - **[PyTorch](https://pytorch.org/)** team for the deep learning framework
 - **[torchvision](https://pytorch.org/vision/)** for pretrained model weights
 - **[Chart.js](https://www.chartjs.org/)** for beautiful radar visualizations

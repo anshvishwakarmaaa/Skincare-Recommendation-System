@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About — ALSKINCARE AI</title>
+  <meta name="description" content="Learn about ALSKINCARE AI and how it works.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/frontend/css/tokens.css">
+  <link rel="stylesheet" href="/frontend/css/components.css">
+  <link rel="stylesheet" href="/frontend/css/layout.css">
+  <style>
+    .content-container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .content-section {
+      margin-bottom: var(--space-3xl);
+    }
+
+    .content-section h2 {
+      margin-bottom: var(--space-lg);
+      color: var(--color-primary);
+    }
+
+    .content-section p {
+      margin-bottom: var(--space-lg);
+      line-height: 1.8;
+      color: var(--color-text-secondary);
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: var(--space-2xl);
+      margin: var(--space-2xl) 0;
+    }
+
+    .feature-card {
+      background: var(--color-bg-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-xl);
+      text-align: center;
+    }
+
+    .feature-icon {
+      font-size: 2.5rem;
+      margin-bottom: var(--space-lg);
+    }
+
+    .feature-card h3 {
+      margin-bottom: var(--space-md);
+    }
+
+    .feature-card p {
+      color: var(--color-text-secondary);
+      font-size: 0.95rem;
+      margin-bottom: 0;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: var(--space-xl);
+      background: var(--color-bg-card);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-2xl);
+      margin: var(--space-2xl) 0;
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 2.2rem;
+      font-weight: 800;
+      background: var(--gradient-text);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: var(--space-sm);
+    }
+
+    .stat-label {
+      color: var(--color-text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .tech-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: var(--space-lg);
+      margin: var(--space-xl) 0;
+    }
+
+    .tech-item {
+      background: var(--color-bg-input);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: var(--space-lg);
+    }
+
+    .tech-item h4 {
+      margin-bottom: var(--space-sm);
+      color: var(--color-primary);
+    }
+
+    .tech-item p {
+      margin: 0;
+      font-size: 0.9rem;
+    }
+
+    .highlight-box {
+      background: var(--color-bg-card);
+      border-left: 4px solid var(--color-primary);
+      padding: var(--space-lg) var(--space-xl);
+      margin: var(--space-xl) 0;
+      border-radius: var(--radius-md);
+    }
+
+    .disclaimer {
+      background: rgba(165, 106, 34, 0.08);
+      border: 1px solid rgba(165, 106, 34, 0.3);
+      padding: var(--space-lg) var(--space-xl);
+      border-radius: var(--radius-md);
+      margin-top: var(--space-2xl);
+    }
+
+    @media (max-width: 640px) {
+      .features-grid,
+      .tech-list {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-content">
+        <a href="/" class="logo">ALSKINCARE</a>
+        <nav class="nav-links" id="siteNav" aria-label="Main navigation">
+          <a href="/analyze">Analyze</a>
+          <a href="/about" class="active">About</a>
+          <a href="/privacy">Privacy</a>
+        </nav>
+        <div class="header-right">
+          <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false" aria-controls="siteNav">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+          <div class="user-menu" id="userMenu" style="display: none;">
+            <button class="user-btn" id="userBtn" aria-haspopup="true" aria-expanded="false" aria-label="User menu">
+              <span id="userInitial">?</span>
+            </button>
+            <div class="user-dropdown" id="userDropdown">
+              <div class="user-dropdown-header">
+                <div class="user-name" id="userName"></div>
+                <div class="user-email" id="userEmail"></div>
+              </div>
+              <div class="user-dropdown-links">
+                <a href="/dashboard" class="user-dropdown-link">Dashboard</a>
+                <a href="/settings" class="user-dropdown-link">Settings</a>
+                <button class="user-dropdown-link user-dropdown-logout" onclick="Auth.logout()">Sign Out</button>
+              </div>
+            </div>
+          </div>
+          <a href="/signin" id="signInBtn" class="btn btn-secondary">Sign in</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main class="container">
+      <div class="page about-container">
+        <div class="page-header">
+          <h1>About ALSKINCARE</h1>
+          <p>Track your skincare routine with photo check-ins.</p>
+        </div>
+        <section class="info-section">
+          <h2>How check-ins work</h2>
+          <p>Upload a clear photo to see model scores for visible skin patterns. Add a note about your routine, then return to your dashboard to compare later check-ins.</p>
+          <p>Use similar lighting, distance, and camera settings each time. Changes in model scores can reflect differences in the photo. Consult a dermatologist for medical concerns.</p>
+          <a class="btn btn-primary" href="/analyze">Start a check-in</a>
+        </section>
+      </div>
+    </main>
+
+    <!-- Mobile Tab Bar -->
+    <div class="tab-bar">
+      <div class="tab-bar-content">
+        <a href="/analyze" class="tab-bar-item" data-tab="analyze">
+
+          <span>Analyze</span>
+        </a>
+        <a href="/dashboard" class="tab-bar-item" id="dashboardTab" data-tab="dashboard" style="display: none;">
+
+          <span>Dashboard</span>
+        </a>
+        <button class="tab-bar-item" id="profileBtn" data-tab="profile" style="display: none;" onclick="window.location.href='/settings'">
+
+          <span>Profile</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container"></div>
+  </div>
+
+  <script src="/frontend/js/lib.js"></script>
+  <script>
+    // Check auth and update UI
+    Auth.getCurrentUser().then(data => {
+      if (data?.user) {
+        document.getElementById('userMenu').style.display = 'flex';
+        document.getElementById('signInBtn').style.display = 'none';
+        document.getElementById('userInitial').textContent = (data.user.name || '?')[0].toUpperCase();
+        document.getElementById('userName').textContent = data.user.name;
+        document.getElementById('userEmail').textContent = data.user.email;
+        document.getElementById('dashboardTab').style.display = 'flex';
+        document.getElementById('profileBtn').style.display = 'flex';
+      } else {
+        document.getElementById('signInBtn').style.display = 'inline-flex';
+      }
+    });
+
+    // User menu
+    document.getElementById('userBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('userDropdown').classList.toggle('show');
+    });
+
+    document.addEventListener('click', () => {
+      document.getElementById('userDropdown')?.classList.remove('show');
+    });
+
+  </script>
+</body>
+</html>
