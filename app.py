@@ -150,7 +150,7 @@ class SkinAnalyzerAPI:
         ])
     
     def load_model(self, model_path):
-        model = FixedSkinModel(num_classes=len(self.conditions))
+        model = FixedSkinModel(num_classes=len(self.conditions), load_pretrained=False)
         checkpoint = torch.load(model_path, map_location=self.device)
         model.load_state_dict(checkpoint['model_state_dict'])
         model.to(self.device)
@@ -297,7 +297,7 @@ def health_check():
         'status': status,
         'message': 'Skin Analysis API is running!' if analyzer else 'Analyzer not initialized',
         'conditions': CONDITIONS
-    })
+    }), 200 if analyzer is not None else 503
 
 @app.route('/api/analyze', methods=['POST'])
 @login_required

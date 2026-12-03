@@ -3,24 +3,25 @@ import torch.nn as nn
 from torchvision import models
 
 class FixedSkinModel(nn.Module):
-    def __init__(self, num_classes=8):
+    def __init__(self, num_classes=8, load_pretrained=True):
         super(FixedSkinModel, self).__init__()
         
         # Load model without pretrained weights first
         self.model = models.efficientnet_b0(weights=None)
         
-        # Then manually download and load weights without hash check
-        try:
-            state_dict = torch.hub.load_state_dict_from_url(
-                'https://download.pytorch.org/models/efficientnet_b0_rwightman-3dd342df.pth',
-                map_location='cpu',
-                check_hash=False  # Skip hash verification
-            )
-            self.model.load_state_dict(state_dict)
-            print("✅ Pretrained weights loaded successfully!")
-        except Exception as e:
-            print(f"⚠️ Could not load pretrained weights: {e}")
-            print("⚠️ Training from scratch instead")
+        if load_pretrained:
+            # Then manually download and load weights without hash check
+            try:
+                state_dict = torch.hub.load_state_dict_from_url(
+                    'https://download.pytorch.org/models/efficientnet_b0_rwightman-3dd342df.pth',
+                    map_location='cpu',
+                    check_hash=False  # Skip hash verification
+                )
+                self.model.load_state_dict(state_dict)
+                print("✅ Pretrained weights loaded successfully!")
+            except Exception as e:
+                print(f"⚠️ Could not load pretrained weights: {e}")
+                print("⚠️ Training from scratch instead")
         
         # Freeze all layers initially except the classifier head
         for param in self.model.parameters():

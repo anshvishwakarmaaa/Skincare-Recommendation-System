@@ -59,6 +59,16 @@ Leave Ollama running and open a saved check-in. Try “How often should I reappl
 | Skincare guides | Retrieves relevant passages and uses the model to generate a cited answer. Cited guide summaries remain available when Ollama is offline. |
 | General chat | Uses the local model and recent messages for broader questions. |
 
+## Deploy a demo on Render
+
+1. In the [Render Dashboard](https://dashboard.render.com/), choose **New > Blueprint** and connect this GitHub repository.
+2. Select the branch containing [render.yaml](render.yaml), review the Free web service and PostgreSQL database, and apply the Blueprint.
+3. Watch the deployment logs. When the service is live, open its Render URL and visit the path /api/health. Then sign up and complete a photo check-in.
+
+The Blueprint installs CPU-only PyTorch, runs database migrations, and generates a session secret. The database keeps accounts and check-ins across web service restarts. Render Free PostgreSQL expires after 30 days. If the image model exceeds the Free web service's memory limit, choose a larger instance before enabling inference on that service.
+
+The hosted demo provides cited skincare guide summaries. The experimental face-zone API requires the optional MediaPipe dependency available in the local setup. Generated replies and General chat require Ollama on the same host as Flask. Ollama running on your PC is available to your local Flask app.
+
 ## Configuration
 
 Set optional values in `.env` or in the process environment.
